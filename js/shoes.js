@@ -1,7 +1,7 @@
 // Heelarious — ayakkabı tipleri. Çizim koordinatları: zemin y=0 (negatif = yukarı), burun solda.
 // Oyun sahneyi aynalar, ekranda burun sağda görünür.
-// kind 'heel': burun yerde, topuk yığını oturağın altında; topuk kısaldıkça ayakkabı bütün olarak
-//              ön tabanın (pivot) etrafında döner, boyu hiç değişmez.
+// kind 'heel': burun yerde sabit, topuk yığını oturağın altında; topuk kısaldıkça ayakkabı ön tabandan
+//              (pivot) topuğa doğru aşağı esner, eni hiç değişmez.
 // kind 'flat': takunya; düz tahta taban yığının üstünde durur, yığın kısaldıkça olduğu gibi aşağı iner.
 (() => {
 const PUMP = {

@@ -65,24 +65,24 @@ function resize() {
 addEventListener('resize', resize);
 
 // ---------- ayakkabı geometrisi ----------
-// Ayakkabı katı bir cisimdir: şekli hiç değişmez; topuk kısaldıkça ön tabandaki pivot etrafında döner.
-let LOC = null, PIV = null, LS = 1;
+// Burun yerde sabit kalır, ayakkabının eni hiç değişmez. Topuk kısaldıkça ön tabandan (pivot) topuğa doğru
+// ayakkabı dikey olarak aşağı esner; topuk ve bilek yığınla birlikte iner, baldır dik kalır.
+let LOC = null, PIV = null;
 const SHAPE_KEYS = ['shoe', 'sole', 'shine', 'footIn', 'lining', 'laces', 'seam'];
 function setShoe(def) {
   SH = def; HX = def.HX; TOPW = def.TOPW; BOTW = def.BOTW; TIP = def.TIP; HH = def.HH;
   if (def.kind !== 'heel') { LOC = null; return; }
   PIV = { x: def.pivot[0], y: def.pivot[1] };
-  const Sx = HX - PIV.x, Sy = -HH - PIV.y; LS = Math.hypot(Sx, Sy);
-  const ux = Sx / LS, uy = Sy / LS, nx = -uy, ny = ux;
-  const tl = (x, y) => { const dx = x - PIV.x, dy = y - PIV.y; return [dx * ux + dy * uy, dx * nx + dy * ny]; };
   LOC = {};
-  for (const k of SHAPE_KEYS) if (def.ref[k]) LOC[k] = def.ref[k].map(([c, ...v]) => { const o = [c]; for (let i = 0; i < v.length; i += 2) o.push(...tl(v[i], v[i + 1])); return o; });
-  for (const k of ['ankleL', 'ankleR']) LOC[k] = tl(...def.ref[k]);
+  for (const k of SHAPE_KEYS) if (def.ref[k]) LOC[k] = def.ref[k];
+  for (const k of ['ankleL', 'ankleR']) LOC[k] = def.ref[k];
 }
 function shoeFrame(seatH, dropY) {
-  const uy = clamp((-seatH - PIV.y) / LS, -0.999, 0.999), ux = Math.sqrt(1 - uy * uy);
-  const ox = HX - LS * ux, oy = PIV.y, nx = -uy, ny = ux;
-  return (a, p) => ({ x: ox + a * ux + p * nx, y: G + dropY + oy + a * uy + p * ny });
+  const delta = HH - seatH, span = HX - PIV.x;
+  return (x, y) => {
+    const t = clamp((x - PIV.x) / span, 0, 1), w = t * t * (3 - 2 * t);
+    return { x, y: G + dropY + y + delta * w };
+  };
 }
 // tasarım koordinatından ekrana (yazılar ve balon için)
 function toScreen(x, y) {
@@ -326,7 +326,7 @@ function drawLegAndShoe(dropY) {
   const trousers = SH.leg === 'trousers';
   if (!trousers) drawLeg(A1, A2, LOC.footIn, F, dropY);
   tracePath(LOC.shoe, F);
-  const top = F(...LOC.ankleR), bot = F(LS * 0.3, 0);
+  const top = F(...LOC.ankleR), bot = F(PIV.x + 40, 0);
   const grd = g.createLinearGradient(top.x, top.y, bot.x, bot.y);
   grd.addColorStop(0, S.shoe); grd.addColorStop(1, S.sole);
   paint(grd);
