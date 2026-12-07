@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2f5d62">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Heelarious">
+<title>Heelarious</title>
+<meta name="claude:search" content="Heelarious is a one-tap mobile timing game in a cartoon shoe repair shop. The player taps to swing a hammer and knock grey blocks out of a customer's high heel without hitting the foot or toppling them. Bright flat cartoon art, portrait layout, 20 levels with stars, similar to daruma otoshi style block-knocking games.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <button id="pauseBtn" class="iconbtn hidden" aria-label="Duraklat">II</button>
+
+  <!-- Başlık -->
+  <section id="title" class="screen">
+    <div class="logo">
+      <svg viewBox="0 0 120 90" class="logo-shoe" aria-hidden="true">
+        <path d="M8 72 Q20 70 40 60 Q62 46 78 26 L100 16 Q108 16 108 26 L106 40 L98 42 L96 80 L90 80 L88 46 Q70 60 50 74 Q36 82 12 82 Q4 80 8 72Z" fill="#ff4f6d" stroke="#2a1b2e" stroke-width="4" stroke-linejoin="round"/>
+        <rect x="88" y="44" width="10" height="9" fill="#cfd3da" stroke="#2a1b2e" stroke-width="3"/>
+        <rect x="88" y="53" width="10" height="9" fill="#cfd3da" stroke="#2a1b2e" stroke-width="3"/>
+        <rect x="88" y="62" width="10" height="9" fill="#cfd3da" stroke="#2a1b2e" stroke-width="3"/>
+      </svg>
+      <h1>Heel<span>arious</span></h1>
+      <p class="tag">Topuğu kısalt, müşteriyi düşürme!</p>
+    </div>
+    <button id="playBtn" class="btn big">OYNA</button>
+    <div class="row">
+      <button id="howBtn" class="btn small ghost">Nasıl oynanır?</button>
+      <button id="muteBtn" class="btn small ghost">Ses: Açık</button>
+    </div>
+    <div class="coins"><span class="coin"></span><b id="coinTotal">0</b></div>
+  </section>
+
+  <!-- Nasıl oynanır -->
+  <section id="how" class="screen hidden">
+    <div class="card">
+      <h2>Nasıl oynanır?</h2>
+      <ol>
+        <li>Topuktaki parlak blok <b>hedef</b>tir. Yanındaki çubukta imleç gider gelir.</li>
+        <li>Ekrana <b>dokun</b>: çekiç imlecin olduğu yüksekliğe vurur.</li>
+        <li><span class="z g">Yeşil</span> kusursuz, <span class="z y">sarı</span> iyi, <span class="z o">turuncu</span> blok yarım kalır.</li>
+        <li>Bloğun <b>üstüne</b> vurursan çekiç ayağa çarpar (1 hak gider). <b>Altına</b> vurursan boşa gider (−1 sn).</li>
+        <li>Hatalar ayağı sallar, hedef de sallanır. Biraz bekle ya da riske gir!</li>
+        <li>Denge biterse müşteri düşer. Bütün gri bloklar çıkınca kazanırsın.</li>
+      </ol>
+      <p class="small-note">★ bitir · ★★ ayağa hiç vurma · ★★★ hepsi kusursuz</p>
+      <button class="btn back">Tamam</button>
+    </div>
+  </section>
+
+  <!-- Seviye seçimi -->
+  <section id="levels" class="screen hidden">
+    <div class="topbar">
+      <button class="btn small ghost back">‹ Geri</button>
+      <div class="coins"><span class="coin"></span><b class="coinTotal2">0</b></div>
+    </div>
+    <div id="chapterList"></div>
+  </section>
+
+  <!-- Duraklatma -->
+  <section id="pause" class="screen overlay hidden">
+    <div class="card">
+      <h2>Mola</h2>
+      <button id="resumeBtn" class="btn big">Devam</button>
+      <button id="restartBtn" class="btn">Baştan başla</button>
+      <button id="pMuteBtn" class="btn ghost">Ses: Açık</button>
+      <button id="pMenuBtn" class="btn ghost">Seviyeler</button>
+    </div>
+  </section>
+
+  <!-- Sonuç -->
+  <section id="result" class="screen overlay hidden">
+    <div class="card">
+      <h2 id="resTitle">Topuk tamam!</h2>
+      <p id="resSub"></p>
+      <div id="resStars" class="stars"><i></i><i></i><i></i></div>
+      <div id="resPay" class="pay"></div>
+      <button id="nextBtn" class="btn big">Sonraki ›</button>
+      <button id="retryBtn" class="btn big">Tekrar</button>
+      <button id="rMenuBtn" class="btn ghost">Seviyeler</button>
+    </div>
+  </section>
+
+  <div id="rotate" class="hidden">Telefonu dik tut 📱</div>
+</div>
+
+<script src="js/levels.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
