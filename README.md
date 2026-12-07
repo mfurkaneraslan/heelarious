@@ -5,17 +5,15 @@ Tek parmakla oynanan, tarayıcıda çalışan mobil zamanlama oyunu. Bir ayakkab
 **Oyna:** https://mfurkaneraslan.github.io/heelarious/
 
 ## Nasıl oynanır
-- Parlak blok hedeftir. Yanındaki çubukta imleç gider gelir; ekrana dokununca çekiç o yüksekliğe vurur.
-- Yeşil = kusursuz, sarı = iyi, turuncu = blok yarım kalır.
-- Bloğun üstüne vurursan çekiç ayağa çarpar (1 hak). Altına vurursan boşa gider (−1 sn).
-- Hatalar dengeyi düşürür ve ayağı sallar; denge biterse müşteri düşer.
+- Çekiç topuğun yanında durmadan yukarı aşağı kayar. Ekrana dokununca o yükseklikteki topuk dilimini fırlatır.
+- Dilimin ortasına vurursan temiz çıkar ve kombo yaparsın; kenarına vurursan topuk sallanır.
+- Topuğun üstüne vurursan çekiç ayakkabıya çarpar (1 hak). En alttaki uca vurursan 1 saniye kaybedersin.
+- Bütün dilimler çıkınca ayakkabı yere düz basar.
 
-## İçerik (MVP)
-- 2 bölüm, 20 seviye (her 10. seviye patron müşteri), yıldız ve bölüm kilidi
-- Normal, ince ve kalın blok; yarım kalan blok, eğri kırılma, kombo
-- Yay-sönümleyici ile sallanma, hitstop, parçacıklar, ekran sarsıntısı, titreşim
-- WebAudio ile üretilen sesler (dosya yok), sessiz modda da oynanır
-- Uygulama arka plana atılınca otomatik mola, ilerleme cihazda saklanır
+## İçerik
+- 2 bölüm, 20 seviye (10 ve 20 patron müşteri), yıldızlar, para, bölüm kilidi
+- 3 görsel stil: Kağıt, Pastel, Kalın çizgi (başlık ekranındaki "Stil" düğmesi ya da `?stil=1/2/3`)
+- WebAudio ile üretilen sesler, titreşim, otomatik mola, cihazda kayıt
 
 Bağımlılık ve derleme adımı yok: `index.html` dosyasını açman yeterli.
 
