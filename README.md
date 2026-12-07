@@ -1,20 +1,12 @@
 # Heelarious
 
-Tek parmakla oynanan, tarayıcıda çalışan mobil zamanlama oyunu. Bir ayakkabı ustasısın: müşterinin topuğundaki gri blokları çekiçle tek tek çıkar, ayağa vurma, müşteriyi düşürme.
+Tek dokunuşlu mobil tarayıcı oyunu. Ayakkabıcısın: 60 saniyelik mesaide müşteriler sırayla gelir, topukları dilimlerden oluşur. Çekiç topuğun yanında yukarı aşağı kayar; ekrana dokununca o yükseklikteki dilim fırlar.
 
-**Oyna:** https://mfurkaneraslan.github.io/heelarious/
+- Dilimin ortasına vur: temiz çıkar, kombo yapar.
+- Kenarına vurursan müşteri sallanır, ikinci sallanmada düşer.
+- Ayakkabıya vurursan müşteri düşer. Her düşüş kasadan 2000 ₺ götürür.
+- Topuk bitince müşteri öder (500 ₺, hiç sallanmadıysa 1000 ₺).
 
-## Nasıl oynanır
-- Çekiç topuğun yanında durmadan yukarı aşağı kayar. Ekrana dokununca o yükseklikteki topuk dilimini fırlatır.
-- Dilimin ortasına vurursan temiz çıkar ve kombo yaparsın; kenarına vurursan topuk sallanır.
-- Topuğun üstüne vurursan çekiç ayakkabıya çarpar (1 hak). En alttaki uca vurursan 1 saniye kaybedersin.
-- Bütün dilimler çıkınca ayakkabı yere düz basar.
+Oyna: https://mfurkaneraslan.github.io/heelarious/
 
-## İçerik
-- 2 bölüm, 20 seviye (10 ve 20 patron müşteri), yıldızlar, para, bölüm kilidi
-- 3 görsel stil: Kağıt, Pastel, Kalın çizgi (başlık ekranındaki "Stil" düğmesi ya da `?stil=1/2/3`)
-- WebAudio ile üretilen sesler, titreşim, otomatik mola, cihazda kayıt
-
-Bağımlılık ve derleme adımı yok: `index.html` dosyasını açman yeterli.
-
-Tasarım dokümanındaki Kakato Otoshi / Daruma Otoshi mekaniğinden ilham alındı; tüm çizim, karakter ve sesler bu proje için sıfırdan üretildi.
+Vanilla JS + Canvas, derleme yok. `index.html` dosyasını açman yeterli.

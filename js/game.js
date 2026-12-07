@@ -32,7 +32,7 @@ function text(t, x, y, size, fill, align = 'center', stroke = null, sw = 0) {
 }
 
 // ---------- kayıt ve stil ----------
-const save = Object.assign({ stars: {}, coins: 0, style: 0 }, JSON.parse(store.get('heel_save2') || '{}'));
+const save = Object.assign({ best: 0, style: 0 }, JSON.parse(store.get('heel_save2') || '{}'));
 const persist = () => store.set('heel_save2', JSON.stringify(save));
 const qStyle = parseInt(new URLSearchParams(location.search).get('stil'), 10);
 if (qStyle >= 1 && qStyle <= THEMES.length) save.style = qStyle - 1;
@@ -104,9 +104,21 @@ function tracePath(cmds, F) {
 let S = null, paused = false, lastNow = performance.now();
 const parts = [], pops = [];
 
-function startLevel(id) {
-  const L = LEVELS.find((l) => l.id === id);
-  const r = seeded(id * 7 + 3);
+function startRun() {
+  parts.length = 0; pops.length = 0;
+  S = {
+    seed: seeded(Date.now() % 100000), cust: 0, served: 0, falls: 0, perfect: 0,
+    timeLeft: RUN_TIME, score: 0, combo: 0, maxCombo: 0, clean: 0, lastTick: 99, cry: 0,
+    gameTime: 0, hitstop: 0, shake: 0, over: false, shown: false,
+  };
+  newCustomer();
+  paused = false;
+  hideAll(); $('pauseBtn').classList.remove('hidden');
+}
+function newCustomer() {
+  const n = S.cust++;
+  const L = customerCfg(n, S.seed);
+  const r = seeded(n * 7 + 3 + Math.floor(S.seed() * 1000));
   const ws = Array.from({ length: L.slices }, () => 1 + (r() * 2 - 1) * L.vary);
   const sum = ws.reduce((a, b) => a + b, 0);
   setShoe(SHOES[L.shoe]);
@@ -114,23 +126,19 @@ function startLevel(id) {
   const pal = SH.colors === 'theme' ? T.shoes[L.color % T.shoes.length] : SH.colors.length === 2 && typeof SH.colors[0] === 'string' ? SH.colors : SH.colors[L.color % SH.colors.length];
   const [c1, c2] = pal;
   let y = TIP;
-  const slices = ws.map((w, i) => {
+  const slices = ws.map((w) => {
     const h = (w / sum) * avail;
     const t0 = (y + h - TIP) / avail, t1 = (y - TIP) / avail;
     const wd = lerp(BOTW, TOPW, (t0 + t1) / 2);
     const s = { h, y, rest: y, vy: 0, alive: true, wTop: wd, wBot: wd, col: c1, shade: c2, grain: r() };
     y += h; return s;
   });
-  parts.length = 0; pops.length = 0;
-  S = {
-    L, slices, shoe: c1, sole: c2, name: L.boss ? BOSS_NAMES[L.shoe] || 'Madam Gala' : (SH.leg === 'trousers' ? MEN_NAMES : CUSTOMER_NAMES)[(id - 1) % 4],
-    phase: 'intro', phaseT: 0, gameTime: 0, introLen: L.boss ? 1.8 : 1.1,
-    timeLeft: L.time, lives: 3, score: 0, combo: 0, maxCombo: 0, footHits: 0, clean: 0, edges: 0,
-    phi: 0, range: HH + 48 - 3, swayY: 0, swayV: 0, hitstop: 0, shake: 0, strike: null, bubble: null, endReason: null,
-    lastTick: 99, cry: 0, shown: false,
-  };
-  paused = false;
-  hideAll(); $('pauseBtn').classList.remove('hidden');
+  const names = SH.leg === 'trousers' ? MEN_NAMES : CUSTOMER_NAMES;
+  Object.assign(S, {
+    L, slices, shoe: c1, sole: c2, name: names[n % names.length],
+    phase: 'enter', phaseT: 0, wobbles: 0, edges: 0, footHits: 0,
+    phi: 0, range: HH + 48 - 3, swayY: 0, swayV: 0, strike: null, bubble: null,
+  });
 }
 
 function alive() { return S.slices.filter((s) => s.alive); }
@@ -173,21 +181,22 @@ function strike(tEv) {
     burst(hx, hy, m > 1 ? `TAK! x${m}` : 'TAK!');
     knock(hitSlice);
   } else if (res === 'edge') {
-    S.combo = 0; S.edges++; S.score += 30; S.swayV += 70;
+    S.combo = 0; S.edges++; S.wobbles++; S.score += 20; S.swayV += 90;
     haptic(30); Sfx.fx('half');
     sparks(hx, hy, 6);
-    pop('kenar!', T.hudMute, 22, hy - 30, false, hx + 40);
     knock(hitSlice);
+    if (S.wobbles >= 2) { fall(hx, hy); return; }
+    pop('sallandı!', T.accent, 22, hy - 30, false, hx + 40);
+    S.bubble = { t: 0, line: 'Dikkat!' };
   } else if (res === 'foot') {
-    S.combo = 0; S.lives--; S.footHits++; S.swayV += 150; S.shake = 0.3;
-    haptic([60, 40, 160]); Sfx.fx('bonk'); Sfx.fx('yelp', S.cry);
-    S.bubble = { t: 0, line: CRIES[S.cry % CRIES.length] }; S.cry++;
-    pop('AYAĞA!', T.accent, 30, hy - 40);
+    S.combo = 0; S.footHits++; S.shake = 0.3;
+    haptic([60, 40, 160]); Sfx.fx('bonk');
     stars(hx, hy);
+    fall(hx, hy);
   } else {
-    S.combo = 0; S.timeLeft = Math.max(0, S.timeLeft - 1);
+    S.combo = 0;
     Sfx.fx('miss'); haptic(20); dust(hx, G - 2);
-    pop('boşa  −1 sn', T.hudMute, 20, G - 40);
+    pop('boşa', T.hudMute, 20, G - 40);
   }
 }
 
@@ -244,37 +253,48 @@ function update(dt) {
   }
   for (let i = pops.length - 1; i >= 0; i--) { pops[i].age += dt; if (pops[i].age > pops[i].life) pops.splice(i, 1); }
 
-  if ((S.phase === 'aim' || S.phase === 'strike') && wdt > 0) {
-    S.timeLeft -= dt;
+  if (!S.over && wdt > 0) {
+    S.timeLeft = Math.max(0, S.timeLeft - dt);
     if (S.timeLeft <= 5 && Math.ceil(S.timeLeft) !== S.lastTick) { S.lastTick = Math.ceil(S.timeLeft); Sfx.fx('tick'); }
   }
 
+  if (S.timeLeft <= 0 && !S.over && (S.phase === 'aim' || S.phase === 'enter')) return gameOver();
   switch (S.phase) {
-    case 'intro': if (S.phaseT >= S.introLen) { S.phase = 'aim'; S.phaseT = 0; } break;
-    case 'aim': if (S.timeLeft <= 0) lose('time'); break;
+    case 'enter': if (S.phaseT >= 0.55) { S.phase = 'aim'; S.phaseT = 0; } break;
+    case 'aim': break;
     case 'strike':
       if (S.phaseT >= COOLDOWN) {
-        if (S.lives <= 0) lose('lives');
-        else if (!alive().length) win();
-        else if (S.timeLeft <= 0) lose('time');
+        if (!alive().length) served();
         else { S.phase = 'aim'; S.phaseT = 0; }
       }
       break;
-    case 'win': if (S.phaseT > 1.4 && !S.shown) { S.shown = true; showResult(true); } break;
-    case 'lose': if (S.phaseT > 1.1 && !S.shown) { S.shown = true; showResult(false); } break;
+    case 'leave': if (S.phaseT > 0.9) { if (S.timeLeft <= 0) gameOver(); else newCustomer(); } break;
+    case 'fall': if (S.phaseT > 1.1) { if (S.timeLeft <= 0) gameOver(); else newCustomer(); } break;
+    case 'over': if (S.phaseT > 1.0 && !S.shown) { S.shown = true; showResult(); } break;
   }
 }
-function win() {
-  S.phase = 'win'; S.phaseT = 0;
-  S.bubble = { t: -0.2, line: 'Bayıldım!', stay: true };
-  Sfx.fx('happy'); setTimeout(() => Sfx.fx('win'), 250); haptic([20, 40, 20]);
-  hearts(7);
-  pop(S.footHits === 0 && S.edges === 0 ? 'KUSURSUZ!' : 'TAMAM!', T.accent, 40, G - 300);
+function served() {
+  const perfect = S.edges === 0;
+  const pay = 500 + (perfect ? 500 : 0);
+  S.score += pay; S.served++; if (perfect) S.perfect++;
+  S.phase = 'leave'; S.phaseT = 0;
+  S.bubble = { t: -0.1, line: perfect ? 'Bayıldım!' : 'Teşekkürler!' };
+  Sfx.fx('happy'); haptic([20, 40, 20]);
+  hearts(perfect ? 6 : 3);
+  pop(perfect ? `KUSURSUZ +${pay}` : `+${pay} ₺`, T.accent, 30, 150 + safeTop());
 }
-function lose(reason) {
-  S.phase = 'lose'; S.phaseT = 0; S.endReason = reason;
-  S.bubble = { t: 0, line: reason === 'time' ? 'Geç kaldım!' : 'Yeter!', stay: true };
-  setTimeout(() => Sfx.fx('lose'), 250);
+function fall(hx, hy) {
+  S.falls++; S.combo = 0;
+  S.score = Math.max(0, S.score - FALL_PENALTY);
+  S.phase = 'fall'; S.phaseT = 0; S.shake = 0.35;
+  S.bubble = { t: 0, line: CRIES[S.cry % CRIES.length] }; S.cry++;
+  Sfx.fx('yelp', S.cry); setTimeout(() => Sfx.fx('lose'), 200); haptic([60, 40, 160]);
+  pop(`DÜŞTÜ! −${FALL_PENALTY} ₺`, T.accent, 28, 150 + safeTop());
+}
+function gameOver() {
+  S.over = true; S.phase = 'over'; S.phaseT = 0; S.timeLeft = 0;
+  Sfx.fx('win');
+  pop('MESAİ BİTTİ!', T.hud, 36, G - 320);
 }
 
 // ---------- çizim ----------
@@ -538,34 +558,21 @@ const safeTop = () => _safeTop / scale, safeBottom = () => _safeBot / scale;
 
 function drawHUD() {
   const y = 40 + safeTop();
-  const tl = Math.max(0, S.timeLeft), low = tl <= 5 && S.phase !== 'win';
+  const tl = Math.max(0, S.timeLeft), low = tl <= 10 && !S.over;
   text('SÜRE', 22, y, 14, T.hudMute, 'left');
   text(String(Math.ceil(tl)), 22, y + 30, 36, low ? T.accent : T.hud, 'left');
-  text('HAK', W - 22, y, 14, T.hudMute, 'right');
-  for (let i = 0; i < 3; i++) {
-    g.beginPath(); g.arc(W - 66 + i * 22, y + 26, 8, 0, 7);
-    if (i < S.lives) paint(T.accent, Math.max(2, T.sw * 0.6));
-    else { g.lineWidth = 2; g.strokeStyle = T.hudMute; g.stroke(); }
-  }
-  text(String(S.score), 22, y + 66, 20, T.hud, 'left', T.bg, 6);
-  if (S.combo >= 2) text(`kombo x${Math.min(4, S.combo)}`, 22, y + 88, 15, T.accent, 'left', T.bg, 5);
+  text('KASA', W - 22, y, 14, T.hudMute, 'right');
+  text(`${S.score} ₺`, W - 22, y + 30, 30, T.hud, 'right');
+  text(`Müşteri ${S.served}`, W - 22, y + 62, 15, T.hudMute, 'right');
+  if (S.combo >= 2) text(`kombo x${Math.min(4, S.combo)}`, 22, y + 62, 15, T.accent, 'left', T.bg, 5);
+  if (S.wobbles === 1 && (S.phase === 'aim' || S.phase === 'strike')) text('sallanıyor!', 22, y + 84, 15, T.accent, 'left', T.bg, 5);
   const by = LH - 30 - safeBottom();
-  text(`Seviye ${S.L.id} · ${S.name}`, W / 2, by, 17, T.hudMute);
-  if (S.L.id <= 2 && S.phase === 'aim' && S.score === 0 && S.footHits === 0) {
+  text(`${S.L.id}. müşteri · ${S.name}`, W / 2, by, 17, T.hudMute);
+  if (S.cust === 1 && S.phase === 'aim' && S.score === 0) {
     g.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() * 0.006);
     text('Ekrana dokun, çekiç vursun!', W / 2, G + (by - G) / 2, 18, T.hud);
     g.globalAlpha = 1;
   }
-}
-function drawBanner() {
-  const t = S.phaseT, len = S.introLen;
-  const a = t < 0.2 ? t / 0.2 : t > len - 0.25 ? (len - t) / 0.25 : 1;
-  g.globalAlpha = clamp(a, 0, 1);
-  const y = Math.max(170 + safeTop(), G - 330);
-  if (S.L.boss) text('PATRON MÜŞTERİ', W / 2, y - 34, 20, T.accent);
-  text(`Seviye ${S.L.id}`, W / 2, y, 40, T.hud);
-  text(S.name, W / 2, y + 34, 20, T.hudMute);
-  g.globalAlpha = 1;
 }
 
 function worldTransform() {
@@ -584,16 +591,18 @@ function render() {
 
   g.save();
   let dropY = 0;
-  if (S.phase === 'intro') { const k = clamp(S.phaseT / 0.6, 0, 1); dropY = -Math.pow(1 - k, 3) * (G + 60); }
-  else if (S.phase === 'lose') {
-    const t = S.phaseT;
-    if (S.endReason === 'lives') g.translate(-t * 360, -Math.abs(Math.sin(t * 14)) * 14);
-    else dropY = -t * t * 900;
-  } else if (S.phase === 'win') dropY = -Math.abs(Math.sin(S.phaseT * 9)) * 10 * Math.max(0, 1 - S.phaseT);
+  if (S.phase === 'enter') { const k = clamp(S.phaseT / 0.5, 0, 1); g.translate(Math.pow(1 - k, 3) * (W + 40), -Math.abs(Math.sin(S.phaseT * 16)) * 8 * (1 - k)); }
+  else if (S.phase === 'leave') { const t = Math.max(0, S.phaseT - 0.35); g.translate(t * t * 2400, -Math.abs(Math.sin(S.phaseT * 14)) * 10); }
+  else if (S.phase === 'fall') {
+    const t = S.phaseT, pv = toScreen(SH.kind === 'flat' ? SH.board[1] : HX + 30, G);
+    const a = Math.min(1.35, t * t * 5);
+    g.translate(pv.x, G); g.rotate(-a); g.translate(-pv.x, -G);
+    g.globalAlpha = clamp((1.1 - t) * 3, 0, 1);
+  }
   worldTransform(); // burun sağda, çekiç solda
   drawHeel(dropY);
   const { ankle } = drawLegAndShoe(dropY);
-  g.restore();
+  g.restore(); g.globalAlpha = 1;
 
   if (S.phase === 'aim' || S.phase === 'strike') {
     let hY, swing = 0;
@@ -603,7 +612,6 @@ function render() {
   }
   g.save(); worldTransform(); drawParts(); g.restore();
   drawPops(); drawHUD(); drawBubble(toScreen(ankle.x, ankle.y));
-  if (S.phase === 'intro') drawBanner();
 }
 
 function frame(now) {
@@ -630,100 +638,49 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault());
 
 // ---------- menüler ----------
-const screens = ['title', 'how', 'levels', 'pause', 'result'];
+const screens = ['title', 'how', 'pause', 'result'];
 function hideAll() { screens.forEach((s) => $(s).classList.add('hidden')); }
 function show(id) { hideAll(); $(id).classList.remove('hidden'); }
-function chapterOf(id) { return CHAPTERS.find((c) => id >= c.levels[0] && id <= c.levels[1]); }
-function chapterStars(ch) { let s = 0; for (let i = ch.levels[0]; i <= ch.levels[1]; i++) s += save.stars[i] || 0; return s; }
-function chapterUnlocked(ch) {
-  const i = CHAPTERS.indexOf(ch); if (i === 0) return true;
-  const prev = CHAPTERS[i - 1];
-  return chapterStars(prev) >= ch.need && (save.stars[prev.levels[1]] || 0) > 0;
-}
-function levelUnlocked(id) {
-  if (id === 1) return true;
-  const ch = chapterOf(id); if (!chapterUnlocked(ch)) return false;
-  if (id === ch.levels[0]) return true;
-  return (save.stars[id - 1] || 0) > 0;
-}
-function updateCoins() { document.querySelectorAll('.coinTotal').forEach((el) => (el.textContent = save.coins)); }
+function updateBest() { document.querySelectorAll('.bestTotal').forEach((el) => (el.textContent = save.best)); }
 function updateMuteLabels() { const l = 'Ses: ' + (Sfx.isMuted() ? 'Kapalı' : 'Açık'); $('muteBtn').textContent = l; $('pMuteBtn').textContent = l; }
-function toMenu() { S = null; paused = false; $('pauseBtn').classList.add('hidden'); buildLevels(); show('levels'); }
-function buildLevels() {
-  updateCoins();
-  const list = $('chapterList'); list.innerHTML = '';
-  for (const ch of CHAPTERS) {
-    const open = chapterUnlocked(ch);
-    const div = document.createElement('div'); div.className = 'chapter' + (open ? '' : ' locked');
-    const st = chapterStars(ch), max = (ch.levels[1] - ch.levels[0] + 1) * 3;
-    const h = document.createElement('h3');
-    h.innerHTML = `<span>${ch.id}. ${ch.name}</span><small>${open ? `★ ${st}/${max}` : `Kilitli: önceki bölümden ${ch.need}★`}</small>`;
-    div.appendChild(h);
-    const grid = document.createElement('div'); grid.className = 'grid';
-    for (let i = ch.levels[0]; i <= ch.levels[1]; i++) {
-      const L = LEVELS.find((l) => l.id === i), un = levelUnlocked(i), s = save.stars[i] || 0;
-      const b = document.createElement('button');
-      b.className = 'lv' + (L.boss ? ' boss' : '') + (un ? '' : ' locked');
-      b.innerHTML = un ? `${i}<small>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</small>` : `<span class="lock"></span>`;
-      if (un) b.onclick = () => { Sfx.unlock(); Sfx.fx('click'); startLevel(i); };
-      grid.appendChild(b);
-    }
-    div.appendChild(grid); list.appendChild(div);
-  }
-}
-function showResult(won) {
-  const id = S.L.id;
+function toMenu() { S = null; paused = false; $('pauseBtn').classList.add('hidden'); updateBest(); show('title'); }
+function showResult() {
   $('pauseBtn').classList.add('hidden');
+  const medal = MEDALS.filter(([m]) => S.score >= m).length;
+  const isBest = S.score > save.best;
+  if (isBest) { save.best = S.score; persist(); }
   const starsEl = [...$('resStars').children]; starsEl.forEach((s) => s.classList.remove('on'));
-  if (won) {
-    const stars = S.footHits === 0 && S.edges === 0 ? 3 : S.footHits === 0 ? 2 : 1;
-    const base = 20 + id * 2, comboB = S.maxCombo * 5, timeB = Math.floor(Math.max(0, S.timeLeft)) * 2, cut = S.footHits * 10;
-    let total = base + comboB + timeB - cut; if (stars === 3) total *= 2; total = Math.max(5, total);
-    save.coins += total; save.stars[id] = Math.max(save.stars[id] || 0, stars); persist();
-    $('resTitle').textContent = stars === 3 ? 'Kusursuz topuk!' : 'Ayakkabı hazır!';
-    $('resSub').textContent = `${S.name} çok memnun. Skor: ${S.score}`;
-    $('resPay').innerHTML =
-      `<div><span>Ücret</span><b>${base}</b></div><div><span>Kombo bonusu</span><b>+${comboB}</b></div>` +
-      `<div><span>Kalan süre</span><b>+${timeB}</b></div>` +
-      (cut ? `<div><span>Bahşiş kesintisi</span><b>−${cut}</b></div>` : '') +
-      (stars === 3 ? `<div><span>Kusursuz bonus</span><b>×2</b></div>` : '') +
-      `<div class="total"><span>Toplam</span><b>${total} ₺</b></div>`;
-    $('resPay').classList.remove('hidden');
-    starsEl.forEach((s, i) => { if (i < stars) setTimeout(() => { s.classList.add('on'); Sfx.fx('star', i); }, 250 + i * 280); });
-    const next = LEVELS.find((l) => l.id === id + 1);
-    $('nextBtn').classList.toggle('hidden', !(next && levelUnlocked(next.id)));
-    $('retryBtn').classList.remove('big'); $('retryBtn').classList.add('ghost');
-  } else {
-    const msg = { lives: ['Müşteri topallayarak gitti', 'Çekiç üç kez ayağa geldi.'], time: ['Süre doldu!', 'Müşteri ayakkabıyı kapıp gitti.'] }[S.endReason];
-    $('resTitle').textContent = msg[0]; $('resSub').textContent = msg[1];
-    $('resPay').innerHTML = ''; $('resPay').classList.add('hidden');
-    $('nextBtn').classList.add('hidden');
-    $('retryBtn').classList.add('big'); $('retryBtn').classList.remove('ghost');
-  }
-  $('resStars').classList.toggle('hidden', !won);
-  show('result'); updateCoins();
+  $('resTitle').textContent = medal ? `${MEDALS[medal - 1][1]} madalya!` : 'Mesai bitti!';
+  $('resSub').textContent = isBest ? 'Yeni rekor!' : `Rekor: ${save.best} ₺`;
+  $('resPay').innerHTML =
+    `<div><span>Memnun müşteri</span><b>${S.served}</b></div>` +
+    `<div><span>Kusursuz iş</span><b>${S.perfect}</b></div>` +
+    `<div><span>En uzun kombo</span><b>${S.maxCombo}</b></div>` +
+    (S.falls ? `<div><span>Düşen müşteri</span><b>${S.falls}</b></div>` : '') +
+    `<div class="total"><span>Kasa</span><b>${S.score} ₺</b></div>`;
+  starsEl.forEach((s, i) => { if (i < medal) setTimeout(() => { s.classList.add('on'); Sfx.fx('star', i); }, 250 + i * 280); });
+  show('result'); updateBest();
 }
 function togglePause(p) {
-  if (!S || S.phase === 'win' || S.phase === 'lose') return;
+  if (!S || S.over) return;
   paused = p; if (p) show('pause'); else { hideAll(); lastNow = performance.now(); }
 }
 
-$('playBtn').onclick = () => { Sfx.unlock(); Sfx.fx('click'); toMenu(); };
+$('playBtn').onclick = () => { Sfx.unlock(); Sfx.fx('click'); startRun(); };
 $('howBtn').onclick = () => { Sfx.unlock(); show('how'); };
 $('styleBtn').onclick = () => { Sfx.unlock(); Sfx.fx('click'); save.style = (save.style + 1) % THEMES.length; persist(); applyTheme(); };
-document.querySelectorAll('.back').forEach((b) => (b.onclick = () => { Sfx.fx('click'); updateCoins(); show('title'); }));
+document.querySelectorAll('.back').forEach((b) => (b.onclick = () => { Sfx.fx('click'); updateBest(); show('title'); }));
 $('muteBtn').onclick = $('pMuteBtn').onclick = () => { Sfx.unlock(); Sfx.setMuted(!Sfx.isMuted()); updateMuteLabels(); Sfx.fx('click'); };
 $('pauseBtn').onclick = (e) => { e.stopPropagation(); Sfx.fx('click'); togglePause(true); };
 $('resumeBtn').onclick = () => { Sfx.fx('click'); togglePause(false); };
-$('restartBtn').onclick = () => { Sfx.fx('click'); startLevel(S.L.id); };
+$('restartBtn').onclick = () => { Sfx.fx('click'); startRun(); };
 $('pMenuBtn').onclick = $('rMenuBtn').onclick = () => { Sfx.fx('click'); toMenu(); };
-$('retryBtn').onclick = () => { Sfx.fx('click'); startLevel(S.L.id); };
-$('nextBtn').onclick = () => { Sfx.fx('click'); startLevel(S.L.id + 1); };
+$('retryBtn').onclick = () => { Sfx.fx('click'); startRun(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && !paused) togglePause(true); });
 addEventListener('pagehide', () => { if (S && !paused) togglePause(true); });
 
-resize(); measureSafe(); applyTheme(); updateCoins(); updateMuteLabels(); show('title');
+resize(); measureSafe(); applyTheme(); updateBest(); updateMuteLabels(); show('title');
 requestAnimationFrame((t) => { lastNow = t; frame(t); });
 
-window.__heel = { get S() { return S; }, startLevel, strike, hammerAt, phiRate, setStyle(i) { save.style = i; applyTheme(); } };
+window.__heel = { get S() { return S; }, startRun, newCustomer, strike, hammerAt, phiRate, setStyle(i) { save.style = i; applyTheme(); } };
 })();

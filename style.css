@@ -42,7 +42,8 @@ h1 span { color: var(--accent); }
 
 .coins { display: inline-flex; align-items: center; gap: 6px; background: var(--soft); border-radius: 999px; padding: 4px 14px 4px 6px; font-size: 18px; font-weight: 800; }
 .coin { width: 20px; height: 20px; border-radius: 50%; background: #ffd23f; border: 2px solid var(--ink); display: inline-block; }
-.coin + b::after { content: " ₺"; }
+.coin + b::after, .bestTotal::after { content: " ₺"; }
+.coins span { padding-left: 8px; font-size: 14px; opacity: .7; }
 
 .card {
   background: var(--card); border: var(--bw) solid var(--ink); border-radius: 22px; box-shadow: var(--shadow) var(--ink);

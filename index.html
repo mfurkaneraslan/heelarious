@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Heelarious">
 <title>Heelarious</title>
-<meta name="claude:search" content="Heelarious is a one-tap mobile timing game in a cartoon shoe repair shop. The player taps to swing a hammer and knock grey blocks out of a customer's high heel without hitting the foot or toppling them. Bright flat cartoon art, portrait layout, 20 levels with stars, similar to daruma otoshi style block-knocking games.">
+<meta name="claude:search" content="Heelarious is a one-tap mobile timing game in a cartoon shoe repair shop. The player taps to swing a hammer and knock grey blocks out of a customer's high heel without hitting the foot or toppling them. Bright flat cartoon art, portrait layout, a 60-second shift serving customers for money, similar to daruma otoshi style block-knocking games.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -39,7 +39,7 @@
       <button id="muteBtn" class="btn small ghost">Ses: Açık</button>
     </div>
     <button id="styleBtn" class="btn small ghost">Stil: Kağıt</button>
-    <div class="coins"><span class="coin"></span><b class="coinTotal">0</b></div>
+    <div class="coins"><span>Rekor</span> <b class="bestTotal">0</b></div>
   </section>
 
   <!-- Nasıl oynanır -->
@@ -47,24 +47,15 @@
     <div class="card">
       <h2>Nasıl oynanır?</h2>
       <ol>
-        <li>Çekiç topuğun yanında durmadan <b>yukarı aşağı</b> kayar.</li>
-        <li>Ekrana <b>dokun</b>: çekiç o anki yükseklikteki topuk dilimini fırlatır.</li>
-        <li>Dilimin <b>ortasına</b> vurursan temiz çıkar ve kombo yaparsın. Kenarına vurursan topuk sallanır.</li>
-        <li>Topuğun <b>üstüne</b> vurursan çekiç ayakkabıya çarpar: 1 hak gider. En alttaki uca vurursan 1 saniye kaybedersin.</li>
-        <li>Bütün dilimler çıkınca ayakkabı yere düz basar ve seviye biter.</li>
+        <li>Mesai <b>60 saniye</b>. Müşteriler sırayla gelir, her birinin topuğu dilimlerden oluşur.</li>
+        <li>Çekiç topuğun yanında durmadan <b>yukarı aşağı</b> kayar. Ekrana <b>dokun</b>: o yükseklikteki dilim fırlar.</li>
+        <li>Dilimin <b>ortasına</b> vur. Kenarına vurursan müşteri sallanır, ikinci kez sallanırsa <b>düşer</b>.</li>
+        <li>Topuğun <b>üstüne</b>, ayakkabıya vurursan müşteri düşer. Her düşüş kasadan <b>2000 ₺</b> götürür.</li>
+        <li>Topuk bitince müşteri ödeyip gider: 500 ₺, hiç sallanmadıysa 1000 ₺.</li>
       </ol>
-      <p class="small-note">★ bitir · ★★ ayağa hiç vurma · ★★★ hepsi tam ortadan</p>
+      <p class="small-note">8000 ₺ bronz · 16000 ₺ gümüş · 26000 ₺ altın</p>
       <button class="btn back">Tamam</button>
     </div>
-  </section>
-
-  <!-- Seviye seçimi -->
-  <section id="levels" class="screen hidden">
-    <div class="topbar">
-      <button class="btn small ghost back">‹ Geri</button>
-      <div class="coins"><span class="coin"></span><b class="coinTotal">0</b></div>
-    </div>
-    <div id="chapterList"></div>
   </section>
 
   <!-- Duraklatma -->
@@ -74,7 +65,7 @@
       <button id="resumeBtn" class="btn big">Devam</button>
       <button id="restartBtn" class="btn">Baştan başla</button>
       <button id="pMuteBtn" class="btn ghost">Ses: Açık</button>
-      <button id="pMenuBtn" class="btn ghost">Seviyeler</button>
+      <button id="pMenuBtn" class="btn ghost">Ana menü</button>
     </div>
   </section>
 
@@ -85,9 +76,8 @@
       <p id="resSub"></p>
       <div id="resStars" class="stars"><i></i><i></i><i></i></div>
       <div id="resPay" class="pay"></div>
-      <button id="nextBtn" class="btn big">Sonraki ›</button>
-      <button id="retryBtn" class="btn big">Tekrar</button>
-      <button id="rMenuBtn" class="btn ghost">Seviyeler</button>
+      <button id="retryBtn" class="btn big">Yeni mesai</button>
+      <button id="rMenuBtn" class="btn ghost">Ana menü</button>
     </div>
   </section>
 
