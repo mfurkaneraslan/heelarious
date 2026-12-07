@@ -49,7 +49,7 @@ function applyTheme() {
 // ---------- ekran ölçeği ----------
 const W = 360;
 let LH = 640, scale = 1, dpr = 1, offX = 0, G = 470;
-const HX = 252, TOPW = 40, BOTW = 24, TIP = 8, HH = 165;
+const HX = 250, TOPW = 60, BOTW = 40, TIP = 9, HH = 165;
 const O = { x: 62, y: 0 };                    // ayak ucu (zemine göre)
 const S0 = { x: HX, y: -HH };                 // referans topuk oturağı
 const U0 = { x: S0.x - O.x, y: S0.y - O.y }; const L0 = Math.hypot(U0.x, U0.y);
@@ -71,27 +71,31 @@ addEventListener('resize', resize);
 // İki referans çizim: yüksek topuklu (HI, oturak HH yüksekte) ve düz (LO, oturak TIP yüksekte).
 // Topuk kısaldıkça ayakkabı bu ikisi arasında yumuşakça dönüşür. Noktalar zemine göre (y negatif = yukarı).
 const REF_HI = {
-  shoe: [['M', 46, -2], ['C', 38, -18, 52, -32, 72, -36], ['C', 100, -44, 122, -54, 142, -66], ['C', 176, -96, 212, -180, 236, -205],
-         ['L', 272, -209], ['C', 280, -189, 278, -173, 272, -165], ['L', 232, -165], ['C', 204, -150, 140, -50, 90, -4], ['Z']],
-  sole: [['M', 50, -1], ['L', 90, -3], ['C', 140, -50, 204, -150, 232, -164]],
-  shine: [['M', 74, -26], ['C', 96, -34, 116, -42, 132, -52]],
-  footIn: [['M', 146, -63], ['C', 179, -91, 215, -176, 238, -200]],
-  ankleL: [232, -205], ankleR: [272, -201],
+  shoe: [['M', 30, -2], ['C', 14, -6, 12, -34, 36, -44], ['C', 60, -56, 92, -66, 118, -72],
+         ['C', 150, -80, 190, -140, 212, -205], ['C', 226, -224, 250, -238, 266, -238],
+         ['C', 282, -216, 284, -186, 276, -165], ['L', 226, -165], ['C', 196, -140, 152, -32, 112, -7], ['L', 30, -2], ['Z']],
+  sole: [['M', 26, -3], ['C', 60, -1, 90, -1, 114, -6]],
+  lining: [['M', 118, -72], ['C', 150, -80, 190, -140, 212, -205], ['C', 226, -224, 250, -238, 266, -238]],
+  shine: [['M', 34, -32], ['C', 44, -40, 58, -46, 72, -50]],
+  footIn: [['M', 120, -65], ['C', 150, -73, 186, -134, 207, -199], ['C', 222, -217, 246, -231, 262, -231]],
+  ankleL: [214, -204], ankleR: [266, -236],
 };
 const REF_LO = {
-  shoe: [['M', 40, -2], ['C', 30, -16, 46, -30, 70, -32], ['C', 98, -36, 120, -40, 142, -44], ['C', 180, -46, 214, -48, 236, -52],
-         ['L', 272, -54], ['C', 282, -40, 280, -18, 272, -8], ['L', 232, -8], ['C', 182, -6, 120, -3, 78, -2], ['Z']],
-  sole: [['M', 42, -1], ['L', 78, -1], ['C', 120, -3, 182, -6, 232, -7]],
-  shine: [['M', 70, -20], ['C', 92, -24, 112, -28, 128, -32]],
-  footIn: [['M', 146, -41], ['C', 182, -43, 214, -45, 238, -48]],
-  ankleL: [232, -52], ankleR: [272, -50],
+  shoe: [['M', 30, -2], ['C', 14, -6, 12, -34, 36, -42], ['C', 60, -50, 92, -54, 118, -56],
+         ['C', 150, -58, 188, -66, 212, -76], ['C', 226, -84, 250, -94, 266, -94],
+         ['C', 282, -76, 284, -30, 274, -9], ['L', 226, -9], ['C', 196, -7, 152, -4, 112, -3], ['L', 30, -2], ['Z']],
+  sole: [['M', 26, -3], ['C', 60, -1, 90, -1, 114, -3]],
+  lining: [['M', 118, -56], ['C', 150, -58, 188, -66, 212, -76], ['C', 226, -84, 250, -94, 266, -94]],
+  shine: [['M', 34, -30], ['C', 44, -37, 58, -41, 72, -44]],
+  footIn: [['M', 120, -50], ['C', 150, -52, 186, -60, 207, -70], ['C', 222, -78, 246, -88, 262, -88]],
+  ankleL: [214, -76], ankleR: [266, -92],
 };
 function localize(REF, seatH) {
   const Ux = HX - O.x, Uy = -seatH - O.y, L = Math.hypot(Ux, Uy);
   const ux = Ux / L, uy = Uy / L, nx = -uy, ny = ux;
   const tl = (x, y) => { const dx = x - O.x, dy = y - O.y; return [(dx * ux + dy * uy) / L, dx * nx + dy * ny]; };
   const out = {};
-  for (const k of ['shoe', 'sole', 'shine', 'footIn']) out[k] = REF[k].map(([c, ...v]) => { const o = [c]; for (let i = 0; i < v.length; i += 2) o.push(...tl(v[i], v[i + 1])); return o; });
+  for (const k of ['shoe', 'sole', 'shine', 'footIn', 'lining']) out[k] = REF[k].map(([c, ...v]) => { const o = [c]; for (let i = 0; i < v.length; i += 2) o.push(...tl(v[i], v[i + 1])); return o; });
   for (const k of ['ankleL', 'ankleR']) out[k] = tl(...REF[k]);
   return out;
 }
@@ -100,7 +104,7 @@ function shapeAt(seatH) {
   const k = clamp((seatH - TIP) / (HH - TIP), 0, 1), e = k * k * (3 - 2 * k);
   const mix = (a, b) => a.map((cmd, i) => cmd.map((v, j) => (j === 0 ? v : lerp(b[i][j], v, e))));
   const o = {};
-  for (const key of ['shoe', 'sole', 'shine', 'footIn']) o[key] = mix(LOC_HI[key], LOC_LO[key]);
+  for (const key of ['shoe', 'sole', 'shine', 'footIn', 'lining']) o[key] = mix(LOC_HI[key], LOC_LO[key]);
   for (const key of ['ankleL', 'ankleR']) o[key] = [lerp(LOC_LO[key][0], LOC_HI[key][0], e), lerp(LOC_LO[key][1], LOC_HI[key][1], e)];
   return o;
 }
@@ -137,7 +141,8 @@ function startLevel(id) {
   const slices = ws.map((w, i) => {
     const h = (w / sum) * avail;
     const t0 = (y + h - TIP) / avail, t1 = (y - TIP) / avail;
-    const s = { h, y, rest: y, vy: 0, alive: true, wTop: lerp(BOTW, TOPW, t0), wBot: lerp(BOTW, TOPW, t1), col: i % 2 ? c2 : c1 };
+    const wd = lerp(BOTW, TOPW, (t0 + t1) / 2);
+    const s = { h, y, rest: y, vy: 0, alive: true, wTop: wd, wBot: wd, col: c1, shade: c2 };
     y += h; return s;
   });
   parts.length = 0; pops.length = 0;
@@ -212,7 +217,7 @@ function strike(tEv) {
 
 function knock(s) {
   s.alive = false;
-  parts.push({ kind: 'slice', x: HX, y: G - (s.y + s.h / 2 + S.swayY), w: (s.wTop + s.wBot) / 2, h: s.h, rot: 0,
+  parts.push({ kind: 'slice', x: HX, y: G - (s.y + s.h / 2 + S.swayY), w: s.wTop, h: s.h, rot: 0, shade: s.shade,
     vr: rnd(-12, -7), vx: rnd(-480, -340), vy: rnd(-420, -260), life: 1.4, col: s.col });
   relayout();
 }
@@ -229,7 +234,7 @@ function burst(x, y, label) {
   else sparks(x, y, 10);
   pop(label, T.accent, T.hit === 'burst' ? 16 : 24, y - 34, T.hit === 'burst', x + 50);
 }
-function pop(t, color, size, y, star = false, x = W / 2) { pops.push({ t, color, size, x, y, age: 0, life: 0.8, star }); }
+function pop(t, color, size, y, star = false, x = null) { pops.push({ t, color, size, x: x === null ? W / 2 : x, world: x !== null, y, age: 0, life: 0.8, star }); }
 
 // ---------- güncelleme ----------
 function update(dt) {
@@ -312,15 +317,20 @@ function drawBackground() {
   if (T.sw > 0) { g.strokeStyle = T.line; g.lineWidth = T.sw; g.beginPath(); g.moveTo(x0, G); g.lineTo(x0 + ww, G); g.stroke(); }
 }
 
+function sliceShape(x, y, w, h, col, shade) {
+  rr(x, y, w, h, Math.min(4, h / 3)); paint(col, T.sw * 0.8);
+  g.save(); rr(x, y, w, h, Math.min(4, h / 3)); g.clip();
+  g.fillStyle = shade; g.fillRect(x, y + h - Math.max(3, h * 0.22), w, h);
+  g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x + 4, y + 2, Math.max(0, w * 0.18), Math.max(0, h - 6));
+  g.restore();
+  rr(x, y, w, h, Math.min(4, h / 3)); if (T.sw > 0) { g.lineWidth = T.sw * 0.8; g.strokeStyle = T.line; g.stroke(); }
+}
 function drawHeel(dropY) {
   const y0 = G + dropY - S.swayY;
-  g.beginPath(); g.moveTo(HX - BOTW / 2 + 1, y0 - TIP); g.lineTo(HX + BOTW / 2 - 1, y0 - TIP); g.lineTo(HX + BOTW / 2 - 3, y0); g.lineTo(HX - BOTW / 2 + 3, y0); g.closePath();
-  paint(T.tip, T.sw * 0.6);
+  rr(HX - BOTW / 2 + 4, y0 - TIP, BOTW - 8, TIP + 1, 3); paint(T.tip, T.sw * 0.8);
   for (const s of S.slices) {
     if (!s.alive) continue;
-    const top = y0 - s.y - s.h, bot = y0 - s.y;
-    g.beginPath(); g.moveTo(HX - s.wTop / 2, top); g.lineTo(HX + s.wTop / 2, top); g.lineTo(HX + s.wBot / 2, bot); g.lineTo(HX - s.wBot / 2, bot); g.closePath();
-    paint(s.col, T.sw * 0.6);
+    sliceShape(HX - s.wTop / 2, y0 - s.y - s.h, s.wTop, s.h, s.col, s.shade);
   }
 }
 
@@ -329,16 +339,26 @@ function drawLegAndShoe(dropY) {
   const F = shoeFrame(seat, dropY), LOC = shapeAt(seat);
   const A1 = F(...LOC.ankleL), A2 = F(...LOC.ankleR);
   drawLeg(A1, A2, LOC.footIn, F, dropY);
-  tracePath(LOC.shoe, F); paint(S.shoe);
-  tracePath(LOC.sole, F); g.lineWidth = T.sw + 3; g.strokeStyle = T.sole === 'auto' ? S.sole : T.sole; g.lineCap = 'round'; g.stroke();
-  if (T.shine) { tracePath(LOC.shine, F); g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke(); }
+  // gövde: üstten alta hafif koyulaşan renk
+  tracePath(LOC.shoe, F);
+  const top = F(...LOC.ankleR), bot = F(0.3, 0);
+  const grd = g.createLinearGradient(top.x, top.y, bot.x, bot.y);
+  grd.addColorStop(0, S.shoe); grd.addColorStop(1, S.sole);
+  paint(grd);
+  // krem astar şeridi
+  tracePath(LOC.lining, F); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.lineWidth = 11; g.strokeStyle = T.line; g.stroke();
+  g.lineWidth = 6.5; g.strokeStyle = T.lining || '#fbe6c8'; g.stroke();
+  // kalın taban
+  tracePath(LOC.sole, F); g.lineWidth = T.sw + 6; g.strokeStyle = T.soleCol || T.line; g.stroke();
+  if (T.shine) { tracePath(LOC.shine, F); g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.6)'; g.stroke(); }
   return { ankle: A2 };
 }
 
 // gerçekçi bacak: baldır kavisi, ince bilek, diz, ayak üstü (kağıt stilinde sade çizgi)
 const LEG_PROFILE = [ // [eksen oranı, ön (kaval) genişlik, arka (baldır) genişlik]
-  [0.00, 15, 15], [0.07, 14, 12], [0.18, 15, 21], [0.30, 17, 30], [0.42, 17, 28],
-  [0.55, 16, 19], [0.63, 19, 18], [0.70, 21, 21], [0.85, 26, 28], [1.00, 32, 34],
+  [0.00, 20, 19], [0.08, 19, 16], [0.20, 20, 25], [0.34, 22, 34], [0.48, 22, 31],
+  [0.62, 21, 23], [0.72, 24, 23], [0.86, 29, 30], [1.00, 34, 36],
 ];
 function smoothLine(pts) {
   for (let i = 1; i < pts.length - 1; i++) {
@@ -349,39 +369,46 @@ function smoothLine(pts) {
 }
 function drawLeg(A1, A2, footIn, F, dropY) {
   const fi = footIn.flatMap(([, ...v]) => { const o = []; for (let i = 0; i < v.length; i += 2) o.push(F(v[i], v[i + 1])); return o; });
-  const V = fi[0], C1 = fi[1], C2 = fi[2], H = fi[3]; // ayakkabı ağzının biraz içinden geçen çizgi
-  const AC = { x: (A1.x + A2.x) / 2 - 2, y: (A1.y + A2.y) / 2 - 20 };
-  const TP = { x: 244, y: -20 + dropY };
+  const [V, a1, a2, P, b1, b2, H] = fi; // ayakkabı ağzının biraz içinden geçen çizgi
+  const AC = { x: (A1.x + A2.x) / 2 - 2, y: (A1.y + A2.y) / 2 - 26 };
+  const TP = { x: AC.x - 6, y: -30 + dropY };
   const ax = TP.x - AC.x, ay = TP.y - AC.y, len = Math.hypot(ax, ay);
-  const ux = ax / len, uy = ay / len, px = uy, py = -ux; // px,py: ön taraf (sol)
+  const ux = ax / len, uy = ay / len, px = uy, py = -ux;
   const at = (t, off) => ({ x: AC.x + ax * t + px * off, y: AC.y + ay * t + py * off });
   const front = LEG_PROFILE.map(([t, f]) => at(t, f));
   const back = LEG_PROFILE.map(([t, , b]) => at(t, -b)).reverse();
-  g.beginPath();
-  // ayak üstü: bilek önünden ayakkabı ağzına bombeli iniş
-  g.moveTo(V.x, V.y);
-  const sx = front[0].x - V.x, sy2 = front[0].y - V.y, sl = Math.hypot(sx, sy2) || 1;
-  const bulge = clamp(sl * 0.16, 6, 26); // ayak üstünün kemeri
-  const inst = { x: lerp(V.x, front[0].x, 0.5) + (sy2 / sl) * bulge, y: lerp(V.y, front[0].y, 0.5) - (sx / sl) * bulge };
-  g.quadraticCurveTo(inst.x, inst.y, front[0].x, front[0].y);
-  smoothLine(front);
-  g.lineTo(back[0].x, back[0].y);
-  smoothLine(back);
-  // aşil ve topuk: bilek arkasından ayakkabının topuk kabına
-  const heelBack = { x: A2.x - 2, y: A2.y + 4 };
-  g.quadraticCurveTo(back[back.length - 1].x + 4, (back[back.length - 1].y + heelBack.y) / 2, heelBack.x, heelBack.y);
-  g.lineTo(H.x, H.y); g.bezierCurveTo(C2.x, C2.y, C1.x, C1.y, V.x, V.y); g.closePath();
-  paint(T.skin);
-  // detaylar: bilek kemiği, diz, ayak parmağı çizgisi
-  const line = T.sw > 0 ? T.line : 'rgba(0,0,0,.18)';
-  g.save(); g.strokeStyle = line; g.globalAlpha = T.sw > 0 ? 0.55 : 1; g.lineWidth = Math.max(1.5, T.sw * 0.6); g.lineCap = 'round';
-  const ank = at(0.02, -3); g.beginPath(); g.arc(ank.x, ank.y, 5, Math.PI * 0.9, Math.PI * 1.9); g.stroke();
-  const kn = at(0.63, 6); g.beginPath(); g.arc(kn.x, kn.y, 8, -Math.PI * 0.35, Math.PI * 0.45); g.stroke();
+  const legPath = () => {
+    g.beginPath(); g.moveTo(V.x, V.y);
+    const sx = front[0].x - V.x, sy2 = front[0].y - V.y, sl = Math.hypot(sx, sy2) || 1;
+    const bulge = clamp(sl * 0.14, 6, 24);
+    g.quadraticCurveTo(lerp(V.x, front[0].x, 0.5) + (sy2 / sl) * bulge, lerp(V.y, front[0].y, 0.5) - (sx / sl) * bulge, front[0].x, front[0].y);
+    smoothLine(front);
+    g.lineTo(back[0].x, back[0].y);
+    smoothLine(back);
+    const bl = back[back.length - 1];
+    g.quadraticCurveTo(bl.x + 3, (bl.y + H.y) / 2, H.x, H.y);
+    g.bezierCurveTo(b2.x, b2.y, b1.x, b1.y, P.x, P.y);
+    g.bezierCurveTo(a2.x, a2.y, a1.x, a1.y, V.x, V.y);
+    g.closePath();
+  };
+  legPath(); g.fillStyle = T.skin; g.fill();
+  // kenar gölgesi (yumuşak hacim)
+  g.save(); legPath(); g.clip();
+  g.lineWidth = 16; g.strokeStyle = T.skinShade || 'rgba(0,0,0,.08)'; legPath(); g.stroke();
+  g.restore();
+  legPath(); if (T.sw > 0) { g.lineWidth = T.sw; g.strokeStyle = T.line; g.lineJoin = 'round'; g.stroke(); }
+  // bilek kemiği ve aşil çizgileri
+  g.save(); g.strokeStyle = T.skinLine || 'rgba(0,0,0,.25)'; g.lineWidth = 2.5; g.lineCap = 'round';
+  const k1 = at(0.16, -6), k2 = at(0.06, -2), k3 = at(0.0, -10);
+  g.beginPath(); g.moveTo(k1.x, k1.y); g.quadraticCurveTo(k2.x, k2.y, k3.x, k3.y); g.stroke();
+  const t1 = at(0.22, -24), t2 = at(0.04, -13);
+  g.globalAlpha = 0.6; g.beginPath(); g.moveTo(t1.x, t1.y); g.lineTo(t2.x, t2.y); g.stroke();
   g.restore();
 }
 
 function drawHammer(hY, swing) {
-  const restX = HX + 34, contactX = HX + 12;
+  let half = 22; if (S) for (const sl of S.slices) if (sl.alive && hY >= sl.y && hY < sl.y + sl.h) half = sl.wTop / 2;
+  const restX = HX + half + 22, contactX = HX + half;
   const x = lerp(restX, contactX, swing), y = G - hY;
   if (T.rail) {
     g.save(); g.strokeStyle = T.rail; g.lineWidth = 3; g.setLineDash([2, 8]); g.lineCap = 'round';
@@ -398,7 +425,7 @@ function drawHammer(hY, swing) {
 function drawParts() {
   for (const p of parts) {
     g.globalAlpha = clamp(p.life * 2.5, 0, 1);
-    if (p.kind === 'slice') { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); rr(-p.w / 2, -p.h / 2, p.w, p.h, 2); paint(p.col, T.sw * 0.6); g.restore(); }
+    if (p.kind === 'slice') { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); sliceShape(-p.w / 2, -p.h / 2, p.w, p.h, p.col, p.shade || p.col); g.restore(); }
     else if (p.kind === 'spark') { g.strokeStyle = T.hit === 'burst' ? T.line : T.accent; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); g.stroke(); }
     else if (p.kind === 'puff') { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(p.x, p.y, p.r * (1.3 - p.life), 0, 7); g.fill(); }
     else if (p.kind === 'star') { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); starPath(0, 0, 9, 4); paint('#ffd23f', Math.max(2, T.sw * 0.6)); g.restore(); }
@@ -418,7 +445,7 @@ function drawPops() {
   for (const p of pops) {
     const t = p.age / p.life, s = t < 0.2 ? easeOutBack(t / 0.2) : 1;
     g.globalAlpha = t > 0.7 ? 1 - (t - 0.7) / 0.3 : 1;
-    g.save(); g.translate(clamp(p.x, 50, W - 50), p.y - t * 22); g.scale(s, s);
+    g.save(); g.translate(clamp(p.world ? W - p.x : p.x, 50, W - 50), p.y - t * 22); g.scale(s, s);
     if (p.star) { g.save(); g.scale(1.5, 1.5); starPath(0, 0, 26, 15); paint('#fff', 3); g.restore(); text(p.t, 0, 2, p.size, p.color); }
     else text(p.t, 0, 0, p.size, p.color, 'center', T.sw > 3 ? T.line : null, T.sw > 3 ? 5 : 0);
     g.restore(); g.globalAlpha = 1;
@@ -428,7 +455,7 @@ function drawBubble(ankle) {
   const B = S.bubble; if (!B || B.t < 0) return;
   const s = B.t < 0.15 ? easeOutBack(B.t / 0.15) : 1;
   g.font = `800 20px ${FONT}`; const tw = g.measureText(B.line).width + 26;
-  const x = Math.min(W - tw - 8, ankle.x + 30), y = Math.max(120 + safeTop(), ankle.y - 120);
+  const x = clamp(ankle.x + 40, 8, W - tw - 8), y = Math.max(130 + safeTop(), ankle.y - 120);
   g.save(); g.translate(x, y); g.scale(s, s);
   rr(0, -20, tw, 40, 16); paint('#fff', Math.max(2, T.sw * 0.7));
   g.beginPath(); g.moveTo(14, 18); g.lineTo(2, 38); g.lineTo(30, 18); g.fillStyle = '#fff'; g.fill();
@@ -457,8 +484,8 @@ function drawHUD() {
     if (i < S.lives) paint(T.accent, Math.max(2, T.sw * 0.6));
     else { g.lineWidth = 2; g.strokeStyle = T.hudMute; g.stroke(); }
   }
-  text(String(S.score), W / 2, y + 58, 22, T.hud);
-  if (S.combo >= 2) text(`kombo x${Math.min(4, S.combo)}`, W / 2, y + 80, 15, T.accent);
+  text(String(S.score), 22, y + 66, 20, T.hud, 'left', T.bg, 6);
+  if (S.combo >= 2) text(`kombo x${Math.min(4, S.combo)}`, 22, y + 88, 15, T.accent, 'left', T.bg, 5);
   const by = LH - 30 - safeBottom();
   text(`Seviye ${S.L.id} · ${S.name}`, W / 2, by, 17, T.hudMute);
   if (S.L.id <= 2 && S.phase === 'aim' && S.score === 0 && S.footHits === 0) {
@@ -495,6 +522,7 @@ function render() {
     if (S.endReason === 'lives') g.translate(-t * 360, -Math.abs(Math.sin(t * 14)) * 14);
     else dropY = -t * t * 900;
   } else if (S.phase === 'win') dropY = -Math.abs(Math.sin(S.phaseT * 9)) * 10 * Math.max(0, 1 - S.phaseT);
+  g.translate(W, 0); g.scale(-1, 1); // burun sağda, çekiç solda
   drawHeel(dropY);
   const { ankle } = drawLegAndShoe(dropY);
   g.restore();
@@ -503,9 +531,10 @@ function render() {
     let hY, swing = 0;
     if (S.phase === 'aim') hY = hammerAt(S.phi);
     else { hY = S.strike.hY; const t = S.phaseT; swing = t < 0.05 ? t / 0.05 : t < 0.09 ? 1 : Math.max(0, 1 - (t - 0.09) / 0.07); }
-    drawHammer(hY, swing);
+    g.save(); g.translate(W, 0); g.scale(-1, 1); drawHammer(hY, swing); g.restore();
   }
-  drawParts(); drawPops(); drawHUD(); drawBubble(ankle);
+  g.save(); g.translate(W, 0); g.scale(-1, 1); drawParts(); g.restore();
+  drawPops(); drawHUD(); drawBubble({ x: W - ankle.x, y: ankle.y });
   if (S.phase === 'intro') drawBanner();
 }
 

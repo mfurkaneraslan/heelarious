@@ -3,9 +3,10 @@
 window.THEMES = [
   {
     id: 'kagit', name: 'Kağıt',
-    bg: '#ffffff', floor: '#f1ede6', line: '#2b2530', sw: 2.5, skin: '#f6d2b8', sole: '#2b2530',
-    shoes: [['#e8434f', '#c9303c'], ['#2f6fdf', '#2257b8'], ['#1f9e7a', '#167a5e'], ['#f29a2e', '#d17d16'], ['#7a4ad8', '#5f34b5']],
-    tip: '#2b2530', head: '#8a6a52', band: '#c9a27f', handle: '#c9a27f', round: 4,
+    bg: '#ffffff', floor: '#f1ede6', line: '#2b1d1a', sw: 3.5, skin: '#f8bb93', sole: '#2b1d1a',
+    skinShade: 'rgba(214,120,80,.32)', skinLine: 'rgba(170,80,50,.55)', lining: '#fbe6c8', soleCol: '#3a2418',
+    shoes: [['#f4600c', '#c2470a'], ['#e8343f', '#b3222c'], ['#16a596', '#0f7d72'], ['#2f6fdf', '#2152ad'], ['#c0521d', '#8e3a13']],
+    tip: '#3a2418', head: '#8a6a52', band: '#c9a27f', handle: '#c9a27f', round: 4,
     accent: '#e8434f', hud: '#2b2530', hudMute: '#9a919e', shine: true, shadow: true, rail: '#d9d2c8', hit: 'text',
     ui: { bg: '#ffffff', board: '#f6f3ee', ink: '#2b2530', accent: '#e8434f', btn: '#e8434f', btnInk: '#fff', card: '#ffffff', soft: '#f1ede6', bw: '2.5px', shadow: '0 4px 0' },
   },
