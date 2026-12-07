@@ -67,19 +67,43 @@ function resize() {
 }
 addEventListener('resize', resize);
 
-// ---------- ayakkabı geometrisi (referans çizimden yerel çerçeveye) ----------
-// noktalar zemine göre (y negatif = yukarı)
-const REF = {
-  shoe: [['M', 46, -2], ['C', 38, -18, 52, -32, 72, -36], ['C', 100, -44, 122, -54, 142, -66], ['C', 180, -92, 214, -189, 236, -205],
-         ['L', 272, -209], ['C', 280, -189, 278, -173, 272, -165], ['L', 232, -165], ['C', 182, -141, 120, -30, 78, -2], ['Z']],
-  sole: [['M', 50, -1], ['L', 78, -1], ['C', 120, -30, 182, -141, 232, -164]],
+// ---------- ayakkabı geometrisi ----------
+// İki referans çizim: yüksek topuklu (HI, oturak HH yüksekte) ve düz (LO, oturak TIP yüksekte).
+// Topuk kısaldıkça ayakkabı bu ikisi arasında yumuşakça dönüşür. Noktalar zemine göre (y negatif = yukarı).
+const REF_HI = {
+  shoe: [['M', 46, -2], ['C', 38, -18, 52, -32, 72, -36], ['C', 100, -44, 122, -54, 142, -66], ['C', 176, -96, 212, -180, 236, -205],
+         ['L', 272, -209], ['C', 280, -189, 278, -173, 272, -165], ['L', 232, -165], ['C', 204, -150, 140, -50, 90, -4], ['Z']],
+  sole: [['M', 50, -1], ['L', 90, -3], ['C', 140, -50, 204, -150, 232, -164]],
   shine: [['M', 74, -26], ['C', 96, -34, 116, -42, 132, -52]],
-  ankleL: [232, -205], ankleR: [272, -201], foot1: [140, -62], foot2: [176, -70],
+  footIn: [['M', 146, -63], ['C', 179, -91, 215, -176, 238, -200]],
+  ankleL: [232, -205], ankleR: [272, -201],
 };
-function toLocal(x, y) { const dx = x - O.x, dy = y - O.y; return [(dx * u0.x + dy * u0.y) / L0, dx * n0.x + dy * n0.y]; }
-const LOCAL = {};
-for (const k of ['shoe', 'sole', 'shine']) LOCAL[k] = REF[k].map(([c, ...v]) => { const o = [c]; for (let i = 0; i < v.length; i += 2) o.push(...toLocal(v[i], v[i + 1])); return o; });
-for (const k of ['ankleL', 'ankleR', 'foot1', 'foot2']) LOCAL[k] = toLocal(...REF[k]);
+const REF_LO = {
+  shoe: [['M', 40, -2], ['C', 30, -16, 46, -30, 70, -32], ['C', 98, -36, 120, -40, 142, -44], ['C', 180, -46, 214, -48, 236, -52],
+         ['L', 272, -54], ['C', 282, -40, 280, -18, 272, -8], ['L', 232, -8], ['C', 182, -6, 120, -3, 78, -2], ['Z']],
+  sole: [['M', 42, -1], ['L', 78, -1], ['C', 120, -3, 182, -6, 232, -7]],
+  shine: [['M', 70, -20], ['C', 92, -24, 112, -28, 128, -32]],
+  footIn: [['M', 146, -41], ['C', 182, -43, 214, -45, 238, -48]],
+  ankleL: [232, -52], ankleR: [272, -50],
+};
+function localize(REF, seatH) {
+  const Ux = HX - O.x, Uy = -seatH - O.y, L = Math.hypot(Ux, Uy);
+  const ux = Ux / L, uy = Uy / L, nx = -uy, ny = ux;
+  const tl = (x, y) => { const dx = x - O.x, dy = y - O.y; return [(dx * ux + dy * uy) / L, dx * nx + dy * ny]; };
+  const out = {};
+  for (const k of ['shoe', 'sole', 'shine', 'footIn']) out[k] = REF[k].map(([c, ...v]) => { const o = [c]; for (let i = 0; i < v.length; i += 2) o.push(...tl(v[i], v[i + 1])); return o; });
+  for (const k of ['ankleL', 'ankleR']) out[k] = tl(...REF[k]);
+  return out;
+}
+const LOC_HI = localize(REF_HI, HH), LOC_LO = localize(REF_LO, TIP);
+function shapeAt(seatH) {
+  const k = clamp((seatH - TIP) / (HH - TIP), 0, 1), e = k * k * (3 - 2 * k);
+  const mix = (a, b) => a.map((cmd, i) => cmd.map((v, j) => (j === 0 ? v : lerp(b[i][j], v, e))));
+  const o = {};
+  for (const key of ['shoe', 'sole', 'shine', 'footIn']) o[key] = mix(LOC_HI[key], LOC_LO[key]);
+  for (const key of ['ankleL', 'ankleR']) o[key] = [lerp(LOC_LO[key][0], LOC_HI[key][0], e), lerp(LOC_LO[key][1], LOC_HI[key][1], e)];
+  return o;
+}
 
 function shoeFrame(seatH, dropY) {
   const Sx = HX, Sy = -seatH;
@@ -302,18 +326,58 @@ function drawHeel(dropY) {
 
 function drawLegAndShoe(dropY) {
   const seat = stackTopNow() + S.swayY;
-  const F = shoeFrame(seat, dropY);
-  const A1 = F(...LOCAL.ankleL), A2 = F(...LOCAL.ankleR), F1 = F(...LOCAL.foot1), F2 = F(...LOCAL.foot2);
-  const T1 = { x: 214, y: -10 + dropY }, T2 = { x: 290, y: -10 + dropY };
-  g.beginPath(); g.moveTo(T1.x, T1.y);
-  g.bezierCurveTo(T1.x + 8, lerp(T1.y, A1.y, 0.4), A1.x + 6, lerp(A1.y, T1.y, 0.35), A1.x, A1.y);
-  g.lineTo(F1.x, F1.y); g.lineTo(F2.x, F2.y); g.lineTo(A2.x, A2.y);
-  g.bezierCurveTo(A2.x - 2, lerp(A2.y, T2.y, 0.35), T2.x - 10, lerp(T2.y, A2.y, 0.4), T2.x, T2.y);
-  g.closePath(); paint(T.skin);
-  tracePath(LOCAL.shoe, F); paint(S.shoe);
-  tracePath(LOCAL.sole, F); g.lineWidth = T.sw + 3; g.strokeStyle = T.sole === 'auto' ? S.sole : T.sole; g.lineCap = 'round'; g.stroke();
-  if (T.shine) { tracePath(LOCAL.shine, F); g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke(); }
+  const F = shoeFrame(seat, dropY), LOC = shapeAt(seat);
+  const A1 = F(...LOC.ankleL), A2 = F(...LOC.ankleR);
+  drawLeg(A1, A2, LOC.footIn, F, dropY);
+  tracePath(LOC.shoe, F); paint(S.shoe);
+  tracePath(LOC.sole, F); g.lineWidth = T.sw + 3; g.strokeStyle = T.sole === 'auto' ? S.sole : T.sole; g.lineCap = 'round'; g.stroke();
+  if (T.shine) { tracePath(LOC.shine, F); g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke(); }
   return { ankle: A2 };
+}
+
+// gerçekçi bacak: baldır kavisi, ince bilek, diz, ayak üstü (kağıt stilinde sade çizgi)
+const LEG_PROFILE = [ // [eksen oranı, ön (kaval) genişlik, arka (baldır) genişlik]
+  [0.00, 15, 15], [0.07, 14, 12], [0.18, 15, 21], [0.30, 17, 30], [0.42, 17, 28],
+  [0.55, 16, 19], [0.63, 19, 18], [0.70, 21, 21], [0.85, 26, 28], [1.00, 32, 34],
+];
+function smoothLine(pts) {
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
+    g.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+  }
+  const l = pts[pts.length - 1]; g.lineTo(l.x, l.y);
+}
+function drawLeg(A1, A2, footIn, F, dropY) {
+  const fi = footIn.flatMap(([, ...v]) => { const o = []; for (let i = 0; i < v.length; i += 2) o.push(F(v[i], v[i + 1])); return o; });
+  const V = fi[0], C1 = fi[1], C2 = fi[2], H = fi[3]; // ayakkabı ağzının biraz içinden geçen çizgi
+  const AC = { x: (A1.x + A2.x) / 2 - 2, y: (A1.y + A2.y) / 2 - 20 };
+  const TP = { x: 244, y: -20 + dropY };
+  const ax = TP.x - AC.x, ay = TP.y - AC.y, len = Math.hypot(ax, ay);
+  const ux = ax / len, uy = ay / len, px = uy, py = -ux; // px,py: ön taraf (sol)
+  const at = (t, off) => ({ x: AC.x + ax * t + px * off, y: AC.y + ay * t + py * off });
+  const front = LEG_PROFILE.map(([t, f]) => at(t, f));
+  const back = LEG_PROFILE.map(([t, , b]) => at(t, -b)).reverse();
+  g.beginPath();
+  // ayak üstü: bilek önünden ayakkabı ağzına bombeli iniş
+  g.moveTo(V.x, V.y);
+  const sx = front[0].x - V.x, sy2 = front[0].y - V.y, sl = Math.hypot(sx, sy2) || 1;
+  const bulge = clamp(sl * 0.16, 6, 26); // ayak üstünün kemeri
+  const inst = { x: lerp(V.x, front[0].x, 0.5) + (sy2 / sl) * bulge, y: lerp(V.y, front[0].y, 0.5) - (sx / sl) * bulge };
+  g.quadraticCurveTo(inst.x, inst.y, front[0].x, front[0].y);
+  smoothLine(front);
+  g.lineTo(back[0].x, back[0].y);
+  smoothLine(back);
+  // aşil ve topuk: bilek arkasından ayakkabının topuk kabına
+  const heelBack = { x: A2.x - 2, y: A2.y + 4 };
+  g.quadraticCurveTo(back[back.length - 1].x + 4, (back[back.length - 1].y + heelBack.y) / 2, heelBack.x, heelBack.y);
+  g.lineTo(H.x, H.y); g.bezierCurveTo(C2.x, C2.y, C1.x, C1.y, V.x, V.y); g.closePath();
+  paint(T.skin);
+  // detaylar: bilek kemiği, diz, ayak parmağı çizgisi
+  const line = T.sw > 0 ? T.line : 'rgba(0,0,0,.18)';
+  g.save(); g.strokeStyle = line; g.globalAlpha = T.sw > 0 ? 0.55 : 1; g.lineWidth = Math.max(1.5, T.sw * 0.6); g.lineCap = 'round';
+  const ank = at(0.02, -3); g.beginPath(); g.arc(ank.x, ank.y, 5, Math.PI * 0.9, Math.PI * 1.9); g.stroke();
+  const kn = at(0.63, 6); g.beginPath(); g.arc(kn.x, kn.y, 8, -Math.PI * 0.35, Math.PI * 0.45); g.stroke();
+  g.restore();
 }
 
 function drawHammer(hY, swing) {
