@@ -3,8 +3,8 @@
 window.RUN_TIME = 60;          // bir mesai (sn)
 window.FALL_PENALTY = 2000;    // müşteri düşerse kesilen para
 window.MEDALS = [[8000, 'Bronz'], [16000, 'Gümüş'], [26000, 'Altın']];
-const ORDER = ['geta', 'geta', 'kundura', 'pump', 'getaMid', 'kundura', 'pump', 'stiletto'];
-const POOL = ['geta', 'getaMid', 'kundura', 'pump', 'stiletto', 'pump', 'stiletto'];
+const ORDER = ['geta', 'geta', 'kundura', 'sandal', 'geta', 'kundura', 'sandal', 'stiletto'];
+const POOL = ['geta', 'kundura', 'sandal', 'stiletto', 'sandal', 'stiletto'];
 window.customerCfg = (n, rnd) => ({
   id: n + 1,
   shoe: n < ORDER.length ? ORDER[n] : POOL[Math.floor(rnd() * POOL.length)],
