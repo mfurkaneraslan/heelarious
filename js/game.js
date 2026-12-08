@@ -182,12 +182,10 @@ function strike(tEv) {
     S.combo = 0; S.edges++; S.score += 20; S.swayV += 90;
     haptic(30); Sfx.fx('half');
     sparks(hx, hy, 6);
-    // kenardan vuruş: dilim çıkmaz, yamulur; üstündekiler kayıp eğilir, bacak titrer
+    // kenardan vuruş: dilim çıkmaz, yamulur (üstündekiler düz kalır), bacak titrer
     hitSlice.crooked = true;
-    const idx = S.slices.indexOf(hitSlice);
-    const slide = rnd(6, 9) * (Math.random() < 0.75 ? 1 : -1);
-    let k = 0;
-    S.slices.forEach((sl, i) => { if (i >= idx && sl.alive) { k++; sl.xoT = slide * (0.5 + 0.4 * k); sl.rT = slide * 0.012; } });
+    const slide = rnd(7, 10) * (Math.random() < 0.75 ? 1 : -1);
+    hitSlice.xoT = slide; hitSlice.rT = slide * 0.014; // sadece vurulan dilim yamulur
     S.tremble = 1.2;
     S.bubble = { t: 0, line: 'Dikkat!' };
   } else if (res === 'foot') {
