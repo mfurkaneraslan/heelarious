@@ -21,7 +21,7 @@ canvas#game { position: absolute; inset: 0; width: 100%; height: 100%; display: 
 .overlay { background: rgba(30, 22, 34, .45); }
 
 .logo { text-align: center; }
-.logo-shoe { width: 150px; height: 133px; }
+.logo-shoe { width: min(62vw, 240px); height: auto; display: block; margin: 0 auto 4px; }
 .logo-shoe .shoe { fill: var(--accent); stroke: var(--ink); stroke-width: var(--bw); stroke-linejoin: round; }
 .logo-shoe path[class^=sl] { fill: var(--accent); stroke: var(--ink); stroke-width: calc(var(--bw) * .6); }
 .logo-shoe .sl1 { filter: brightness(.85); }
