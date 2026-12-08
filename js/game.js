@@ -115,13 +115,13 @@ function newCustomer() {
     const h = (w / sum) * avail;
     const t0 = (y + h - TIP) / avail, t1 = (y - TIP) / avail;
     const wd = lerp(BOTW, TOPW, (t0 + t1) / 2);
-    const s = { h, y, rest: y, vy: 0, alive: true, wTop: wd, wBot: wd, col: c1, shade: c2, grain: r() };
+    const s = { h, y, rest: y, vy: 0, xo: 0, xoT: 0, alive: true, wTop: wd, wBot: wd, col: c1, shade: c2, grain: r() };
     y += h; return s;
   });
   const names = SH.leg === 'trousers' ? MEN_NAMES : CUSTOMER_NAMES;
   Object.assign(S, {
     L, slices, shoe: c1, sole: c2, name: names[n % names.length],
-    phase: 'enter', phaseT: 0, wobbles: 0, edges: 0, footHits: 0,
+    phase: 'enter', phaseT: 0, wobbles: 0, tremble: 0, edges: 0, footHits: 0,
     phi: 0, range: HH + 48 - 3, swayY: 0, swayV: 0, strike: null, bubble: null,
   });
 }
@@ -169,9 +169,13 @@ function strike(tEv) {
     S.combo = 0; S.edges++; S.wobbles++; S.score += 20; S.swayV += 90;
     haptic(30); Sfx.fx('half');
     sparks(hx, hy, 6);
+    const idx = S.slices.indexOf(hitSlice);
     knock(hitSlice);
+    // kenardan vuruş: üstteki dilimler birlikte yana kayar, bacak titrer
+    const slide = rnd(6, 10) * (Math.random() < 0.75 ? 1 : -1);
+    S.slices.forEach((sl, i) => { if (i > idx && sl.alive) sl.xoT += slide; });
+    S.tremble = 0.8;
     if (S.wobbles >= 2) { fall(hx, hy); return; }
-    pop('sallandı!', T.accent, 22, hy - 30, false, hx + 40);
     S.bubble = { t: 0, line: 'Dikkat!' };
   } else if (res === 'foot') {
     S.combo = 0; S.footHits++; S.shake = 0.3;
@@ -213,6 +217,8 @@ function update(dt) {
   if (S.hitstop > 0) { S.hitstop -= dt; wdt = 0; }
   S.gameTime += dt; S.phaseT += dt;
   if (S.shake > 0) S.shake = Math.max(0, S.shake - dt);
+  if (S.tremble > 0) S.tremble = Math.max(0, S.tremble - dt);
+  for (const sl of S.slices) sl.xo += (sl.xoT - sl.xo) * Math.min(1, dt * 16);
   if (S.bubble) { S.bubble.t += dt; if (S.bubble.t > 1.1 && !S.bubble.stay) S.bubble = null; }
 
   if (wdt > 0) {
@@ -319,7 +325,7 @@ function drawHeel(dropY) {
   if (TIP > 0) { rr(HX - BOTW / 2 + 3, y0 - TIP, BOTW - 6, TIP + 1, 3); paint(T.tip, T.sw * 0.8); }
   for (const s of S.slices) {
     if (!s.alive) continue;
-    sliceShape(HX - s.wTop / 2, y0 - s.y - s.h, s.wTop, s.h, s.col, s.shade, s.grain);
+    sliceShape(HX - s.wTop / 2 + s.xo, y0 - s.y - s.h, s.wTop, s.h, s.col, s.shade, s.grain);
   }
 }
 
@@ -355,7 +361,7 @@ function drawLegAndShoe(dropY) {
 function drawHammer(hY, swing) {
   const al = S.slices.filter((sl) => sl.alive);
   let half = al.length ? al[al.length - 1].wTop / 2 : TOPW / 2;
-  for (const sl of al) if (hY >= sl.y && hY < sl.y + sl.h) half = sl.wTop / 2;
+  for (const sl of al) if (hY >= sl.y && hY < sl.y + sl.h) half = sl.wTop / 2 - sl.xo;
   if (hY >= stackTopNow()) half = HX - shoeLeft() - 3;
   const contactX = HX - half, restX = contactX - 26;
   const x = lerp(restX, contactX, swing), y = G - hY;
@@ -431,7 +437,6 @@ function drawHUD() {
   text(`${S.score} ₺`, W - 22, y + 30, 30, T.hud, 'right');
   text(`Müşteri ${S.served}`, W - 22, y + 62, 15, T.hudMute, 'right');
   if (S.combo >= 2) text(`kombo x${Math.min(4, S.combo)}`, 22, y + 62, 15, T.accent, 'left', T.bg, 5);
-  if (S.wobbles === 1 && (S.phase === 'aim' || S.phase === 'strike')) text('sallanıyor!', 22, y + 84, 15, T.accent, 'left', T.bg, 5);
   const by = LH - 30 - safeBottom();
   text(`${S.L.id}. müşteri · ${S.name}`, W / 2, by, 17, T.hudMute);
   if (S.cust === 1 && S.phase === 'aim' && S.score === 0) {
@@ -462,6 +467,7 @@ function render() {
     g.translate(pv.x, G); g.rotate(-a); g.translate(-pv.x, -G);
     g.globalAlpha = clamp((1.1 - t) * 3, 0, 1);
   }
+  if (S.tremble > 0) { const k = S.tremble / 0.8; g.translate(Math.sin(S.gameTime * 70) * 4 * k, Math.sin(S.gameTime * 53) * 1.5 * k); }
   worldTransform();
   drawHeel(dropY);
   const { ankle } = drawLegAndShoe(dropY);
