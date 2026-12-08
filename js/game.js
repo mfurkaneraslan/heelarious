@@ -132,7 +132,7 @@ function stackTopNow() { let t = TIP; for (const s of S.slices) if (s.alive) t =
 function relayout() { let y = TIP; for (const s of S.slices) if (s.alive) { s.rest = y; y += s.h; } }
 
 // çekiç konumu: zemine göre yükseklik
-const HB = 3, COOLDOWN = 0.42; // vuruştan sonra çekiç geri çekilirken dokunuş kabul edilmez
+const HB = 3, COOLDOWN = 0.42, WIND = 0.07, IMPACT = 0.11; // vuruştan sonra çekiç geri çekilirken dokunuş kabul edilmez
 function hammerAt(phi) {
   const f = ((phi % 1) + 1) % 1;
   const k = S.L.ease === 'sine' ? 0.5 - 0.5 * Math.cos(f * Math.PI * 2) : (f < 0.5 ? f * 2 : 2 - f * 2);
@@ -156,48 +156,51 @@ function strike(tEv) {
   }
   S.phase = 'strike'; S.phaseT = 0;
   S.strike = { res, hY };
-  const hx = HX - Math.max(TOPW, BOTW) / 2, hy = G - hY;
+  // vuruşun etkisi çekiç topuğa çarptığı anda (IMPACT) uygulanır
+  S.strike.fire = () => {
+    const hx = HX - Math.max(TOPW, BOTW) / 2, hy = G - hY;
 
-  // kural: aynı anda en fazla bir yamuk dilim olabilir.
-  // yamuk varken başka bir dilime vurmak ya da yamuğa yine kenardan vurmak düşürür;
-  // yamuk dilimin ortasına vurmak onu çıkarır ve topuk düzelir.
-  const crooked = S.slices.find((sl) => sl.alive && sl.crooked);
-  if (crooked && hitSlice && (hitSlice !== crooked || res === 'edge')) {
-    S.combo = 0; S.shake = 0.3; haptic([60, 40, 160]); Sfx.fx('half');
-    sparks(hx, hy, 6); knock(hitSlice);
-    fall(hx, hy); return;
-  }
-  if (res === 'clean') {
-    S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo); S.clean++;
-    const m = Math.min(4, S.combo);
-    S.score += 100 * m;
-    S.hitstop = 0.06; haptic(15); Sfx.fx('perfect', S.combo);
-    burst(hx, hy, m > 1 ? `TAK! x${m}` : 'TAK!');
-    knock(hitSlice);
-    if (crooked) { // yamuk dilim çıktı: topuk düzelir
-      for (const sl of S.slices) { sl.xoT = 0; sl.rT = 0; }
-      S.bubble = { t: 0, line: 'Oh be!' };
+    // kural: aynı anda en fazla bir yamuk dilim olabilir.
+    // yamuk varken başka bir dilime vurmak ya da yamuğa yine kenardan vurmak düşürür;
+    // yamuk dilimin ortasına vurmak onu çıkarır ve topuk düzelir.
+    const crooked = S.slices.find((sl) => sl.alive && sl.crooked);
+    if (crooked && hitSlice && (hitSlice !== crooked || res === 'edge')) {
+      S.combo = 0; S.shake = 0.3; haptic([60, 40, 160]); Sfx.fx('half');
+      sparks(hx, hy, 6); knock(hitSlice);
+      fall(hx, hy); return;
     }
-  } else if (res === 'edge') {
-    S.combo = 0; S.edges++; S.score += 20; S.swayV += 90;
-    haptic(30); Sfx.fx('half');
-    sparks(hx, hy, 6);
-    // kenardan vuruş: dilim çıkmaz, yamulur (üstündekiler düz kalır), bacak titrer
-    hitSlice.crooked = true;
-    const slide = rnd(7, 10) * (Math.random() < 0.75 ? 1 : -1);
-    hitSlice.xoT = slide; hitSlice.rT = slide * 0.014; // sadece vurulan dilim yamulur
-    S.tremble = 1.2;
-    S.bubble = { t: 0, line: 'Dikkat!' };
-  } else if (res === 'foot') {
-    S.combo = 0; S.footHits++; S.shake = 0.3;
-    haptic([60, 40, 160]); Sfx.fx('bonk');
-    stars(hx, hy);
-    fall(hx, hy);
-  } else {
-    S.combo = 0;
-    Sfx.fx('miss'); haptic(20); dust(hx, G - 2);
-    pop('boşa', T.hudMute, 20, G - 40);
-  }
+    if (res === 'clean') {
+      S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo); S.clean++;
+      const m = Math.min(4, S.combo);
+      S.score += 100 * m;
+      S.hitstop = 0.06; haptic(15); Sfx.fx('perfect', S.combo);
+      burst(hx, hy, m > 1 ? `TAK! x${m}` : 'TAK!');
+      knock(hitSlice);
+      if (crooked) { // yamuk dilim çıktı: topuk düzelir
+        for (const sl of S.slices) { sl.xoT = 0; sl.rT = 0; }
+        S.bubble = { t: 0, line: 'Oh be!' };
+      }
+    } else if (res === 'edge') {
+      S.combo = 0; S.edges++; S.score += 20; S.swayV += 90;
+      haptic(30); Sfx.fx('half');
+      sparks(hx, hy, 6);
+      // kenardan vuruş: dilim çıkmaz, yamulur (üstündekiler düz kalır), bacak titrer
+      hitSlice.crooked = true;
+      const slide = rnd(7, 10) * (Math.random() < 0.75 ? 1 : -1);
+      hitSlice.xoT = slide; hitSlice.rT = slide * 0.014; // sadece vurulan dilim yamulur
+      S.tremble = 1.2;
+      S.bubble = { t: 0, line: 'Dikkat!' };
+    } else if (res === 'foot') {
+      S.combo = 0; S.footHits++; S.shake = 0.3;
+      haptic([60, 40, 160]); Sfx.fx('bonk');
+      stars(hx, hy);
+      fall(hx, hy);
+    } else {
+      S.combo = 0;
+      Sfx.fx('miss'); haptic(20); dust(hx, G - 2);
+      pop('boşa', T.hudMute, 20, G - 40);
+    }
+  };
 }
 
 function knock(s) {
@@ -265,6 +268,7 @@ function update(dt) {
     case 'enter': if (S.phaseT >= 0.55) { S.phase = 'aim'; S.phaseT = 0; } break;
     case 'aim': break;
     case 'strike':
+      if (!S.strike.fired && S.phaseT >= IMPACT) { S.strike.fired = true; S.strike.fire(); if (S.phase !== 'strike') break; }
       if (S.phaseT >= COOLDOWN) {
         if (!alive().length) served();
         else { S.phase = 'aim'; S.phaseT = 0; }
@@ -371,21 +375,19 @@ function drawLegAndShoe(dropY) {
   return { ankle };
 }
 
-function drawHammer(hY, swing) {
-  // çekiç tepe noktasından asılı durur; vuruşta tepe etrafında 90° saat yönü tersine döner,
-  // başı tepe noktasının yüksekliğinde topuğa çarpar. Tepe noktası sabit bir dikey hatta gidip gelir.
+function drawHammer(hY, ang) {
+  // çekiç tepe noktasından sarkar, başı hY yüksekliğindedir. Vuruşta tepe etrafında saat yönünde 60° geri kalkar
+  // ve geri inerken başının ucu topuğa çarpar. Tepe noktası sabit bir dikey hatta gidip gelir.
   const H = HAMMER, contactX = HX - Math.max(TOPW, BOTW) / 2;
-  const px = contactX - (H.headY + H.headH / 2), py = G - hY;
+  const px = contactX - (H.w - H.cx) - 3, py = G - hY - H.headY;
   if (T.rail) {
     g.save(); g.strokeStyle = T.rail; g.lineWidth = 3; g.setLineDash([2, 8]); g.lineCap = 'round';
-    g.beginPath(); g.moveTo(px, G - HB - S.range - 18); g.lineTo(px, G); g.stroke(); g.restore();
+    g.beginPath(); g.moveTo(px, G - HB - S.range - H.headY - 18); g.lineTo(px, G - H.headY); g.stroke(); g.restore();
   }
   const im = IMG[H.img];
-  g.save();
-  // çekiç ön planda: aşağıdayken zeminin önünde görünür
-  g.translate(px, py); g.rotate(-swing * Math.PI / 2);
+  g.save(); g.translate(px, py); g.rotate(ang);
   if (im.complete && im.naturalWidth) g.drawImage(im, -H.cx, 0, H.w, H.h);
-  if (S.combo >= 2) { g.globalAlpha = 0.5; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.lineWidth = 3; g.strokeStyle = T.accent; g.stroke(); g.globalAlpha = 1; }
+  if (S.combo >= 2) { g.globalAlpha = 0.5; rr(-H.cx - 4, H.headY - H.headH / 2 - 5, H.w + 8, H.headH + 10, 10); g.lineWidth = 3; g.strokeStyle = T.accent; g.stroke(); g.globalAlpha = 1; }
   g.restore();
 }
 
@@ -492,7 +494,12 @@ function render() {
   if (S.phase === 'aim' || S.phase === 'strike') {
     let hY, swing = 0;
     if (S.phase === 'aim') hY = hammerAt(S.phi);
-    else { hY = S.strike.hY; const t = S.phaseT; swing = t < 0.05 ? t / 0.05 : t < 0.1 ? 1 : 1 - easeOutBack(clamp((t - 0.1) / (COOLDOWN - 0.1), 0, 1)); }
+    else {
+      hY = S.strike.hY; const t = S.phaseT, U = Math.PI / 3; // 60°
+      if (t < WIND) { const k = t / WIND; swing = U * (1 - (1 - k) * (1 - k)); }          // geri kalk
+      else if (t < IMPACT) { const k = (t - WIND) / (IMPACT - WIND); swing = U * (1 - k * k); } // hızla in, vur
+      else { const k = (t - IMPACT) / 0.18; swing = k < 1 ? -0.12 * Math.sin(k * Math.PI) * (1 - k) : 0; } // çarpınca hafif geri tepme
+    }
     g.save(); worldTransform(); drawHammer(hY, swing); g.restore();
   }
   g.save(); worldTransform(); drawParts(); g.restore();

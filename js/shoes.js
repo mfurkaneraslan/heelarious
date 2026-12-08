@@ -1,18 +1,19 @@
 // Heelarious — ayakkabılar Furkan'ın çizimlerinden (img/). Ölçüler oyun pikseli (1 oyun px = 3 resim px).
 // w/h: resim boyutu · seat: topuk oturağının resim üstünden yüksekliği · ground: zeminin resimdeki yeri
 // cx: topuk merkezinin resim solundan uzaklığı · wTop/wBot: topuk genişliği · pivot: ön tabanın x'i (burun burada yere sabit)
-// imgHeel: resimdeki topuğun boyu. Oyunda bütün topuklar HH yüksekliğinde başlar; ayakkabı ön tabandan topuğa doğru esner.
+// Topuklu ayakkabılar kendi topuklarıyla çizilir; çıkarılabilen dilim yığını (HH) bu topuğun ALTINDADIR.
+// Yığın bittiğinde ayakkabı çizimdeki doğal haline döner (imgHeel: 0). Yığın varken ayakkabı ön tabandan topuğa doğru yukarı esner.
 // kind 'flat': takunya, ayak yığının üstünde olduğu gibi iner.
 (() => {
-const S = (o) => Object.assign({ HH: 130, TIP: 6, slice: 'shoe' }, o);
+const S = (o) => Object.assign({ HH: 100, TIP: 0, slice: 'shoe' }, o);
 window.SHOES = {
   geta: S({ name: 'Takunya', kind: 'flat', img: 'img/geta.png', w: 246, h: 261.8, seat: 259.7, ground: 329.1, cx: 123, wTop: 243.1, wBot: 243.1, pivot: 0, imgHeel: 69.4,
-    TIP: 0, slice: 'wood', colors: ['#7a4024', '#53280f'], leg: 'skin' }),
-  sandal: S({ name: 'Topuklu sandalet', kind: 'heel', img: 'img/sandal.png', w: 235, h: 443.1, seat: 335.4, ground: 441.2, cx: 31.2, wTop: 56.7, wBot: 56.7, pivot: 144.2, imgHeel: 105.7,
+    slice: 'wood', colors: ['#7a4024', '#53280f'], leg: 'skin' }),
+  sandal: S({ name: 'Topuklu sandalet', kind: 'heel', img: 'img/sandal.png', w: 205, h: 386.5, seat: 384.8, ground: 384.8, cx: 27.2, wTop: 49.5, wBot: 49.5, pivot: 125.8, imgHeel: 0,
     colors: ['#f2580d', '#c23707'], leg: 'skin' }),
-  kundura: S({ name: 'Kundura', kind: 'heel', img: 'img/oxford.png', w: 235, h: 180.1, seat: 151.5, ground: 178.5, cx: 34.6, wTop: 63.9, wBot: 63.9, pivot: 155.1, imgHeel: 27,
+  kundura: S({ name: 'Kundura', kind: 'heel', img: 'img/oxford.png', w: 235, h: 180.1, seat: 178.5, ground: 178.5, cx: 34.6, wTop: 63.9, wBot: 63.9, pivot: 155.1, imgHeel: 0,
     slice: 'leather', colors: ['#5e3424', '#351e19'], leg: 'trousers' }),
-  stiletto: S({ name: 'Stiletto', kind: 'heel', img: 'img/stiletto.png', w: 235, h: 352.9, seat: 278.5, ground: 351.4, cx: 18.7, wTop: 16, wBot: 9, pivot: 143.7, imgHeel: 72.9,
+  stiletto: S({ name: 'Stiletto', kind: 'heel', img: 'img/stiletto.png', w: 235, h: 352.9, seat: 351.4, ground: 351.4, cx: 18.7, wTop: 14, wBot: 14, pivot: 143.7, imgHeel: 0,
     colors: ['#8e2045', '#5c1430'], leg: 'skin' }),
 };
 // cx: sapın ortası (resim solundan), headY: başın ortası (resim üstünden). Resim üstü = dönme noktası.
