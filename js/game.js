@@ -70,7 +70,7 @@ addEventListener('resize', resize);
 function setShoe(def) {
   SH = def; HH = def.HH; TIP = def.TIP; TOPW = def.wTop; BOTW = def.wBot;
   // topuğun sol kenarı sabit bir yerde; çekiç solunda durur
-  HX = def.kind === 'flat' ? 112 + def.w / 2 : 122 + Math.max(TOPW, BOTW) / 2;
+  HX = def.kind === 'flat' ? 116 + def.w / 2 : 128 + Math.max(TOPW, BOTW) / 2;
 }
 // tasarım koordinatından ekrana (yazılar ve balon için)
 function toScreen(x, y) { return { x, y }; }
@@ -372,17 +372,20 @@ function drawLegAndShoe(dropY) {
 }
 
 function drawHammer(hY, swing) {
-  // çekiç sabit bir dikey hat üzerinde gider gelir: topuğun sol kenarı
-  const contactX = HX - Math.max(TOPW, BOTW) / 2, restX = contactX - 26;
-  const x = lerp(restX, contactX, swing), y = G - hY;
+  // çekiç tepe noktasından asılı durur; vuruşta tepe etrafında 90° saat yönü tersine döner,
+  // başı tepe noktasının yüksekliğinde topuğa çarpar. Tepe noktası sabit bir dikey hatta gidip gelir.
+  const H = HAMMER, contactX = HX - Math.max(TOPW, BOTW) / 2;
+  const px = contactX - (H.headY + H.headH / 2), py = G - hY;
   if (T.rail) {
     g.save(); g.strokeStyle = T.rail; g.lineWidth = 3; g.setLineDash([2, 8]); g.lineCap = 'round';
-    g.beginPath(); g.moveTo(14, G - HB - S.range - 18); g.lineTo(14, G); g.stroke(); g.restore();
+    g.beginPath(); g.moveTo(px, G - HB - S.range - 18); g.lineTo(px, G); g.stroke(); g.restore();
   }
-  const im = IMG[HAMMER.img];
-  g.save(); g.translate(x, y); g.rotate(0.1 * swing);
-  if (im.complete && im.naturalWidth) g.drawImage(im, -HAMMER.w, -HAMMER.headY, HAMMER.w, HAMMER.h);
-  if (S.combo >= 2) { g.globalAlpha = 0.5; rr(-HAMMER.w * 0.98, -HAMMER.headH / 2 - 5, HAMMER.w * 0.96, HAMMER.headH + 10, 10); g.lineWidth = 3; g.strokeStyle = T.accent; g.stroke(); g.globalAlpha = 1; }
+  const im = IMG[H.img];
+  g.save();
+  // çekiç ön planda: aşağıdayken zeminin önünde görünür
+  g.translate(px, py); g.rotate(-swing * Math.PI / 2);
+  if (im.complete && im.naturalWidth) g.drawImage(im, -H.cx, 0, H.w, H.h);
+  if (S.combo >= 2) { g.globalAlpha = 0.5; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.lineWidth = 3; g.strokeStyle = T.accent; g.stroke(); g.globalAlpha = 1; }
   g.restore();
 }
 
