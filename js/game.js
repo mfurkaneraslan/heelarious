@@ -121,7 +121,7 @@ function newCustomer() {
   const names = SH.leg === 'trousers' ? MEN_NAMES : CUSTOMER_NAMES;
   Object.assign(S, {
     L, slices, shoe: c1, sole: c2, name: names[n % names.length],
-    phase: 'enter', phaseT: 0, wobbles: 0, tremble: 0, edges: 0, footHits: 0,
+    phase: 'enter', phaseT: 0, tremble: 0, edges: 0, footHits: 0,
     phi: 0, range: HH + 48 - 3, swayY: 0, swayV: 0, strike: null, bubble: null,
   });
 }
@@ -158,6 +158,15 @@ function strike(tEv) {
   S.strike = { res, hY };
   const hx = HX - Math.max(TOPW, BOTW) / 2, hy = G - hY;
 
+  // kural: aynı anda en fazla bir yamuk dilim olabilir.
+  // yamuk varken başka bir dilime vurmak ya da yamuğa yine kenardan vurmak düşürür;
+  // yamuk dilimin ortasına vurmak onu çıkarır ve topuk düzelir.
+  const crooked = S.slices.find((sl) => sl.alive && sl.crooked);
+  if (crooked && hitSlice && (hitSlice !== crooked || res === 'edge')) {
+    S.combo = 0; S.shake = 0.3; haptic([60, 40, 160]); Sfx.fx('half');
+    sparks(hx, hy, 6); knock(hitSlice);
+    fall(hx, hy); return;
+  }
   if (res === 'clean') {
     S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo); S.clean++;
     const m = Math.min(4, S.combo);
@@ -165,18 +174,21 @@ function strike(tEv) {
     S.hitstop = 0.06; haptic(15); Sfx.fx('perfect', S.combo);
     burst(hx, hy, m > 1 ? `TAK! x${m}` : 'TAK!');
     knock(hitSlice);
+    if (crooked) { // yamuk dilim çıktı: topuk düzelir
+      for (const sl of S.slices) { sl.xoT = 0; sl.rT = 0; }
+      S.bubble = { t: 0, line: 'Oh be!' };
+    }
   } else if (res === 'edge') {
-    S.combo = 0; S.edges++; S.wobbles++; S.score += 20; S.swayV += 90;
+    S.combo = 0; S.edges++; S.score += 20; S.swayV += 90;
     haptic(30); Sfx.fx('half');
     sparks(hx, hy, 6);
+    // kenardan vuruş: dilim çıkmaz, yamulur; üstündekiler kayıp eğilir, bacak titrer
+    hitSlice.crooked = true;
     const idx = S.slices.indexOf(hitSlice);
-    knock(hitSlice);
-    // kenardan vuruş: üstteki dilimler birlikte yana kayar, bacak titrer
-    const slide = rnd(6, 10) * (Math.random() < 0.75 ? 1 : -1);
+    const slide = rnd(6, 9) * (Math.random() < 0.75 ? 1 : -1);
     let k = 0;
-    S.slices.forEach((sl, i) => { if (i > idx && sl.alive) { k++; sl.xoT += slide * (0.6 + 0.4 * k); sl.rT += slide * 0.012; } });
+    S.slices.forEach((sl, i) => { if (i >= idx && sl.alive) { k++; sl.xoT = slide * (0.5 + 0.4 * k); sl.rT = slide * 0.012; } });
     S.tremble = 1.2;
-    if (S.wobbles >= 2) { fall(hx, hy); return; }
     S.bubble = { t: 0, line: 'Dikkat!' };
   } else if (res === 'foot') {
     S.combo = 0; S.footHits++; S.shake = 0.3;
@@ -362,11 +374,8 @@ function drawLegAndShoe(dropY) {
 }
 
 function drawHammer(hY, swing) {
-  const al = S.slices.filter((sl) => sl.alive);
-  let half = al.length ? al[al.length - 1].wTop / 2 : TOPW / 2;
-  for (const sl of al) if (hY >= sl.y && hY < sl.y + sl.h) half = sl.wTop / 2 - sl.xo;
-  if (hY >= stackTopNow()) half = HX - shoeLeft() - 3;
-  const contactX = HX - half, restX = contactX - 26;
+  // çekiç sabit bir dikey hat üzerinde gider gelir: topuğun sol kenarı
+  const contactX = HX - Math.max(TOPW, BOTW) / 2, restX = contactX - 26;
   const x = lerp(restX, contactX, swing), y = G - hY;
   if (T.rail) {
     g.save(); g.strokeStyle = T.rail; g.lineWidth = 3; g.setLineDash([2, 8]); g.lineCap = 'round';
