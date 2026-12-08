@@ -401,10 +401,10 @@ function bendMap(seat) {
   const r = Math.hypot(vx, vy), phi0 = Math.atan2(SH.imgHeel, B.x - SH.cx);
   const a = Math.asin(clamp(seat / r, -0.99, 0.99)) - phi0, c = Math.cos(a), s = Math.sin(a);
   const rot = (x, y) => { const dx = x - B.x, dy = y - B.y; return [B.x + c * dx - s * dy, B.y + s * dx + c * dy]; };
-  const [Ax, Ay] = SH.ankle, A2 = rot(Ax, Ay), lox = A2[0] - Ax, loy = A2[1] - Ay, band = 45;
+  const [Ax, Ay] = SH.ankle, A2 = rot(Ax, Ay), lox = A2[0] - Ax, loy = A2[1] - Ay, band = a < 0 ? 90 : 45;
   const sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   const f = (x, y) => {
-    const wf = sm((B.x - x) / 24); const q = rot(x, y);
+    const wf = sm((B.x - x) / (a < 0 ? 50 : 24)); const q = rot(x, y);
     let px = x + (q[0] - x) * wf, py = y + (q[1] - y) * wf;
     const wl = sm((Ay - y) / band);
     return [px + (x + lox - px) * wl, py + (y + loy - py) * wl];
@@ -450,7 +450,7 @@ function drawBend(dropY) {
   const ankle = { x: M.ox + SH.ankle[0] + M.lox + 50, y: oy + SH.ankle[1] + M.loy - 60 };
   if (!im.complete || !im.naturalWidth) return { ankle };
   const R = im.naturalWidth / SH.w, ext = 12, cell = 12;
-  g.save(); g.translate(M.ox, oy);
+  g.save(); g.beginPath(); g.rect(-50, -100, W + 100, G + dropY + 100 + 1.5); g.clip(); g.translate(M.ox, oy);
   // bacak: düz kaydır
   const y1 = Math.max(ext, Math.floor(M.topLeg / cell) * cell);
   g.drawImage(im, 0, ext * R, im.naturalWidth, (y1 - ext) * R, M.lox, ext + M.loy, SH.w, y1 - ext);

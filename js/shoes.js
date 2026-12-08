@@ -10,11 +10,11 @@ const S = (o) => Object.assign({ HH: 100, TIP: 0, slice: 'shoe' }, o);
 window.SHOES = {
   geta: S({ name: 'Takunya', kind: 'flat', img: 'img/geta.png', w: 246, h: 261.8, seat: 259.7, ground: 329.1, cx: 123, wTop: 243.1, wBot: 243.1, pivot: 0, imgHeel: 69.4,
     slice: 'wood', colors: ['#7a4024', '#53280f'], leg: 'skin' }),
-  sandal: S({ name: 'Topuklu sandalet', kind: 'heel', img: 'img/sandal.png', w: 205, h: 386.5, ground: 384.8, cx: 27.2, wTop: 49.5, wBot: 49.5, pivot: 125.8, imgHeel: 72.1, ankle: [62.9, 218],
+  sandal: S({ name: 'Topuklu sandalet', kind: 'heel', mode: 'bend', img: 'img/sandal.png', w: 205, h: 386.5, ground: 384.8, cx: 27.2, wTop: 49.5, wBot: 49.5, pivot: 125.8, imgHeel: 72.1, ankle: [62.9, 218],
     colors: ['#f2580d', '#c23707'], leg: 'skin' }),
-  kundura: S({ name: 'Kundura', kind: 'heel', mode: 'bend', img: 'img/oxford.png', w: 235, h: 180.1, ground: 178.5, cx: 34.6, wTop: 63.9, wBot: 63.9, pivot: 155.1, imgHeel: 6.9, ankle: [59.6, 95.4],
+  kundura: S({ name: 'Kundura', kind: 'heel', mode: 'lift', img: 'img/oxford.png', w: 235, h: 180.1, ground: 178.5, cx: 34.6, wTop: 63.9, wBot: 63.9, pivot: 155.1, imgHeel: 6.9, ankle: [59.6, 95.4],
     slice: 'leather', colors: ['#5e3424', '#351e19'], leg: 'trousers' }),
-  stiletto: S({ name: 'Stiletto', kind: 'heel', img: 'img/stiletto.png', w: 235, h: 352.9, ground: 351.4, cx: 18.7, wTop: 14, wBot: 14, pivot: 143.7, imgHeel: 78, ankle: [71.9, 201.2],
+  stiletto: S({ name: 'Stiletto', kind: 'heel', mode: 'bend', img: 'img/stiletto.png', w: 235, h: 352.9, ground: 351.4, cx: 18.7, wTop: 14, wBot: 14, pivot: 143.7, imgHeel: 78, ankle: [71.9, 201.2],
     colors: ['#8e2045', '#5c1430'], leg: 'skin' }),
 };
 // cx: sapın ortası (resim solundan), headY: başın ortası (resim üstünden). Resim üstü = dönme noktası.
