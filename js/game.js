@@ -347,7 +347,7 @@ function drawHeel(dropY) {
 }
 
 function shoeLeft() { return HX - SH.cx; }
-function drawLegAndShoe(dropY) {
+function drawShear(dropY) {
   const im = IMG[SH.img], seat = stackTopNow() + S.swayY;
   const left = shoeLeft(), top0 = G + dropY - SH.ground, d = SH.imgHeel - seat;
   const ankle = { x: HX + 50, y: G + dropY - seat - 110 };
@@ -370,6 +370,102 @@ function drawLegAndShoe(dropY) {
     const sw = Math.min(1, SH.w - x), y0 = top0 + off(x + 0.5);
     g.drawImage(im, x * R, ext * R, sw * R, (SH.h - ext) * R, left + x, y0 + ext, sw + 0.5, SH.h - ext);
     g.drawImage(im, x * R, ext * R, sw * R, 1, left + x, -30, sw + 0.5, y0 + ext + 30.5);
+  }
+  g.restore();
+  return { ankle };
+}
+
+// ayakkabı biçimi (deneme): ?ayak=bukul | kaldir | esnet
+const SHOE_MODE = ({ bukul: 'bend', kaldir: 'lift', esnet: 'stretch' })[new URLSearchParams(location.search).get('ayak')] || null;
+function drawLegAndShoe(dropY) {
+  const mode = SHOE_MODE || SH.mode || 'stretch';
+  if (SH.kind === 'flat' || mode === 'stretch') return drawShear(dropY);
+  if (mode === 'lift') return drawLift(dropY);
+  return drawBend(dropY);
+}
+function drawLift(dropY) {
+  const im = IMG[SH.img], seat = stackTopNow() + S.swayY;
+  const left = HX - SH.cx, top = G + dropY - SH.ground - (seat - SH.imgHeel);
+  const ankle = { x: HX + 50, y: top + SH.ankle[1] - 60 };
+  if (!im.complete || !im.naturalWidth) return { ankle };
+  const R = im.naturalWidth / SH.w, ext = 12;
+  g.save(); g.beginPath(); g.rect(-50, -100, W + 100, G + dropY + 100 + 1.5); g.clip();
+  g.drawImage(im, 0, ext * R, im.naturalWidth, (SH.h - ext) * R, left, top + ext, SH.w, SH.h - ext);
+  g.drawImage(im, 0, ext * R, im.naturalWidth, 1, left, -30, SH.w, top + ext + 30.5);
+  g.restore();
+  return { ankle };
+}
+// gerçek ayak gibi: burun yerde, ayak ön tabandan döner, bilekten yukarısı dik kalır (üçgen ağla çizilir)
+function bendMap(seat) {
+  const B = { x: SH.pivot, y: SH.ground }, vx = SH.cx - B.x, vy = -SH.imgHeel;
+  const r = Math.hypot(vx, vy), phi0 = Math.atan2(SH.imgHeel, B.x - SH.cx);
+  const a = Math.asin(clamp(seat / r, -0.99, 0.99)) - phi0, c = Math.cos(a), s = Math.sin(a);
+  const rot = (x, y) => { const dx = x - B.x, dy = y - B.y; return [B.x + c * dx - s * dy, B.y + s * dx + c * dy]; };
+  const [Ax, Ay] = SH.ankle, A2 = rot(Ax, Ay), lox = A2[0] - Ax, loy = A2[1] - Ay, band = 45;
+  const sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const f = (x, y) => {
+    const wf = sm((B.x - x) / 24); const q = rot(x, y);
+    let px = x + (q[0] - x) * wf, py = y + (q[1] - y) * wf;
+    const wl = sm((Ay - y) / band);
+    return [px + (x + lox - px) * wl, py + (y + loy - py) * wl];
+  };
+  const H = f(SH.cx, SH.ground - SH.imgHeel);
+  return { f, lox, loy, ox: HX - H[0], topLeg: Ay - band };
+}
+let _occ = null;
+function occupancy(im, R, cell) {
+  if (_occ && _occ.im === im) return _occ.m;
+  let m = null;
+  try {
+    const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+    const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height).data;
+    const cols = Math.ceil(SH.w / cell), rows = Math.ceil(SH.h / cell); m = new Uint8Array(cols * rows);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      let any = 0;
+      for (let y = Math.floor(j * cell * R); y < Math.min(cv.height, (j + 1) * cell * R) && !any; y += 2)
+        for (let x = Math.floor(i * cell * R); x < Math.min(cv.width, (i + 1) * cell * R); x += 2) if (d[(y * cv.width + x) * 4 + 3] > 8) { any = 1; break; }
+      m[j * cols + i] = any;
+    }
+  } catch (e) { m = null; } // file:// altında okunamaz: hepsini çiz
+  _occ = { im, m }; return m;
+}
+function tri(im, R, s0, s1, s2, d0, d1, d2) {
+  const [x0, y0] = s0, [x1, y1] = s1, [x2, y2] = s2, [u0, v0] = d0, [u1, v1] = d1, [u2, v2] = d2;
+  const den = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0); if (!den) return;
+  const a = ((u1 - u0) * (y2 - y0) - (u2 - u0) * (y1 - y0)) / den, c = ((u2 - u0) * (x1 - x0) - (u1 - u0) * (x2 - x0)) / den;
+  const b = ((v1 - v0) * (y2 - y0) - (v2 - v0) * (y1 - y0)) / den, d = ((v2 - v0) * (x1 - x0) - (v1 - v0) * (x2 - x0)) / den;
+  const e = u0 - a * x0 - c * y0, f = v0 - b * x0 - d * y0;
+  const mx = (u0 + u1 + u2) / 3, my = (v0 + v1 + v2) / 3, grow = (u, v) => { const dx = u - mx, dy = v - my, l = Math.hypot(dx, dy) || 1; return [u + dx / l * 1.1, v + dy / l * 1.1]; };
+  const p0 = grow(u0, v0), p1 = grow(u1, v1), p2 = grow(u2, v2);
+  g.save(); g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.closePath(); g.clip();
+  g.transform(a, b, c, d, e, f);
+  const sx = Math.max(0, Math.min(x0, x1, x2) - 2), sy = Math.max(0, Math.min(y0, y1, y2) - 2);
+  const sw = Math.min(SH.w, Math.max(x0, x1, x2) + 2) - sx, sh = Math.min(SH.h, Math.max(y0, y1, y2) + 2) - sy;
+  g.drawImage(im, sx * R, sy * R, sw * R, sh * R, sx, sy, sw, sh);
+  g.restore();
+}
+function drawBend(dropY) {
+  const im = IMG[SH.img], seat = stackTopNow() + S.swayY;
+  const M = bendMap(seat), oy = G + dropY - SH.ground;
+  const ankle = { x: M.ox + SH.ankle[0] + M.lox + 50, y: oy + SH.ankle[1] + M.loy - 60 };
+  if (!im.complete || !im.naturalWidth) return { ankle };
+  const R = im.naturalWidth / SH.w, ext = 12, cell = 12;
+  g.save(); g.translate(M.ox, oy);
+  // bacak: düz kaydır
+  const y1 = Math.max(ext, Math.floor(M.topLeg / cell) * cell);
+  g.drawImage(im, 0, ext * R, im.naturalWidth, (y1 - ext) * R, M.lox, ext + M.loy, SH.w, y1 - ext);
+  g.drawImage(im, 0, ext * R, im.naturalWidth, 1, M.lox, -oy - 30, SH.w, ext + M.loy + oy + 30.5);
+  // ayak: üçgen ağ
+  const cols = Math.ceil(SH.w / cell), occ = occupancy(im, R, cell);
+  for (let y = y1; y < SH.h; y += cell) {
+    const yb = Math.min(SH.h, y + cell), j = Math.floor(y / cell);
+    for (let i = 0; i < cols; i++) {
+      if (occ && !occ[j * cols + i]) continue;
+      const x = i * cell, xb = Math.min(SH.w, x + cell);
+      const a = M.f(x, y), b = M.f(xb, y), c = M.f(xb, yb), d = M.f(x, yb);
+      tri(im, R, [x, y], [xb, y], [xb, yb], a, b, c);
+      tri(im, R, [x, y], [xb, yb], [x, yb], a, c, d);
+    }
   }
   g.restore();
   return { ankle };
