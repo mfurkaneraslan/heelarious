@@ -115,7 +115,7 @@ function newCustomer() {
     const h = (w / sum) * avail;
     const t0 = (y + h - TIP) / avail, t1 = (y - TIP) / avail;
     const wd = lerp(BOTW, TOPW, (t0 + t1) / 2);
-    const s = { h, y, rest: y, vy: 0, xo: 0, xoT: 0, alive: true, wTop: wd, wBot: wd, col: c1, shade: c2, grain: r() };
+    const s = { h, y, rest: y, vy: 0, xo: 0, xoT: 0, r: 0, rT: 0, alive: true, wTop: wd, wBot: wd, col: c1, shade: c2, grain: r() };
     y += h; return s;
   });
   const names = SH.leg === 'trousers' ? MEN_NAMES : CUSTOMER_NAMES;
@@ -173,8 +173,9 @@ function strike(tEv) {
     knock(hitSlice);
     // kenardan vuruş: üstteki dilimler birlikte yana kayar, bacak titrer
     const slide = rnd(6, 10) * (Math.random() < 0.75 ? 1 : -1);
-    S.slices.forEach((sl, i) => { if (i > idx && sl.alive) sl.xoT += slide; });
-    S.tremble = 0.8;
+    let k = 0;
+    S.slices.forEach((sl, i) => { if (i > idx && sl.alive) { k++; sl.xoT += slide * (0.6 + 0.4 * k); sl.rT += slide * 0.012; } });
+    S.tremble = 1.2;
     if (S.wobbles >= 2) { fall(hx, hy); return; }
     S.bubble = { t: 0, line: 'Dikkat!' };
   } else if (res === 'foot') {
@@ -218,7 +219,7 @@ function update(dt) {
   S.gameTime += dt; S.phaseT += dt;
   if (S.shake > 0) S.shake = Math.max(0, S.shake - dt);
   if (S.tremble > 0) S.tremble = Math.max(0, S.tremble - dt);
-  for (const sl of S.slices) sl.xo += (sl.xoT - sl.xo) * Math.min(1, dt * 16);
+  for (const sl of S.slices) { sl.xo += (sl.xoT - sl.xo) * Math.min(1, dt * 16); sl.r += (sl.rT - sl.r) * Math.min(1, dt * 16); }
   if (S.bubble) { S.bubble.t += dt; if (S.bubble.t > 1.1 && !S.bubble.stay) S.bubble = null; }
 
   if (wdt > 0) {
@@ -325,7 +326,9 @@ function drawHeel(dropY) {
   if (TIP > 0) { rr(HX - BOTW / 2 + 3, y0 - TIP, BOTW - 6, TIP + 1, 3); paint(T.tip, T.sw * 0.8); }
   for (const s of S.slices) {
     if (!s.alive) continue;
+    if (s.r) { const cx = HX + s.xo, cy = y0 - s.y - s.h / 2; g.save(); g.translate(cx, cy); g.rotate(s.r); g.translate(-cx, -cy); }
     sliceShape(HX - s.wTop / 2 + s.xo, y0 - s.y - s.h, s.wTop, s.h, s.col, s.shade, s.grain);
+    if (s.r) g.restore();
   }
 }
 
@@ -467,7 +470,10 @@ function render() {
     g.translate(pv.x, G); g.rotate(-a); g.translate(-pv.x, -G);
     g.globalAlpha = clamp((1.1 - t) * 3, 0, 1);
   }
-  if (S.tremble > 0) { const k = S.tremble / 0.8; g.translate(Math.sin(S.gameTime * 70) * 4 * k, Math.sin(S.gameTime * 53) * 1.5 * k); }
+  if (S.tremble > 0) { // bacak titrer: zemindeki topuk noktası etrafında hızlı sallanma
+    const k = Math.min(1, S.tremble / 0.8), px = HX, a = Math.sin(S.gameTime * 38) * 0.035 * k;
+    g.translate(px + Math.sin(S.gameTime * 61) * 3 * k, G); g.rotate(a); g.translate(-px, -G);
+  }
   worldTransform();
   drawHeel(dropY);
   const { ankle } = drawLegAndShoe(dropY);
