@@ -397,19 +397,24 @@ function drawLift(dropY) {
 }
 // gerçek ayak gibi: burun yerde, ayak ön tabandan döner, bilekten yukarısı dik kalır (üçgen ağla çizilir)
 function bendMap(seat) {
-  const B = { x: SH.pivot, y: SH.ground }, vx = SH.cx - B.x, vy = -SH.imgHeel;
-  const r = Math.hypot(vx, vy), phi0 = Math.atan2(SH.imgHeel, B.x - SH.cx);
-  const a = Math.asin(clamp(seat / r, -0.99, 0.99)) - phi0, c = Math.cos(a), s = Math.sin(a);
-  const rot = (x, y) => { const dx = x - B.x, dy = y - B.y; return [B.x + c * dx - s * dy, B.y + s * dx + c * dy]; };
-  const [Ax, Ay] = SH.ankle, A2 = rot(Ax, Ay), lox = A2[0] - Ax, loy = A2[1] - Ay, band = a < 0 ? 90 : 45;
+  // topuk çanağının altı (cx, zemin - seatH) yığının + ayrı çizilen kendi topuğunun üstüne oturur
+  const hs = SH.seatH, B = { x: SH.pivot, y: SH.ground }, vx = SH.cx - B.x, vy = -hs;
+  const r = Math.hypot(vx, vy), phi0 = Math.atan2(hs, B.x - SH.cx);
+  const a = Math.asin(clamp((seat + SH.heelH) / r, -0.99, 0.99)) - phi0, c = Math.cos(a), s = Math.sin(a);
+  // açısal karışım (eklem gibi): ön tabanda ve bilekte açı yumuşakça değişir, çizim katlanmaz
+  const rotA = (ox, oy, ang, x, y) => { const cc = Math.cos(ang), ss = Math.sin(ang), dx = x - ox, dy = y - oy; return [ox + cc * dx - ss * dy, oy + ss * dx + cc * dy]; };
+  const [Ax, Ay] = SH.ankle, band = a < 0 ? (SH.band || 110) : (SH.bandUp || 50), crease = a < 0 ? (SH.crease || 50) : (SH.creaseUp || 24);
   const sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const wf = (x) => sm((B.x - x) / crease);
+  const A2 = rotA(B.x, B.y, a * wf(Ax), Ax, Ay), lox = A2[0] - Ax, loy = A2[1] - Ay;
   const f = (x, y) => {
-    const wf = sm((B.x - x) / (a < 0 ? 50 : 24)); const q = rot(x, y);
-    let px = x + (q[0] - x) * wf, py = y + (q[1] - y) * wf;
-    const wl = sm((Ay - y) / band);
-    return [px + (x + lox - px) * wl, py + (y + loy - py) * wl];
+    const wl = y >= Ay ? 0 : sm((Ay - y) / band);
+    const q = rotA(B.x, B.y, a * wf(x) * (1 - wl), x, y);
+    // bacak yukarı çıktıkça dönme azalır, yerine bileğin kayması gelir; açı sürekli olduğu için kırılma olmaz
+    const rq = rotA(B.x, B.y, a * wf(x) * (1 - wl), Ax, Ay), k = wl;
+    return [q[0] + k * (A2[0] - rq[0]), q[1] + k * (A2[1] - rq[1])];
   };
-  const H = f(SH.cx, SH.ground - SH.imgHeel);
+  const H = f(SH.cx, SH.ground - hs);
   return { f, lox, loy, ox: HX - H[0], topLeg: Ay - band };
 }
 let _occ = null;
@@ -426,6 +431,10 @@ function occupancy(im, R, cell) {
         for (let x = Math.floor(i * cell * R); x < Math.min(cv.width, (i + 1) * cell * R); x += 2) if (d[(y * cv.width + x) * 4 + 3] > 8) { any = 1; break; }
       m[j * cols + i] = any;
     }
+    const m2 = m.slice(); // kenarlar eksik kalmasın: komşuları da çiz
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (m[j * cols + i])
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const jj = j + dj, ii = i + di; if (jj >= 0 && jj < rows && ii >= 0 && ii < cols) m2[jj * cols + ii] = 1; }
+    m = m2;
   } catch (e) { m = null; } // file:// altında okunamaz: hepsini çiz
   _occ = { im, m }; return m;
 }
@@ -450,22 +459,25 @@ function drawBend(dropY) {
   const ankle = { x: M.ox + SH.ankle[0] + M.lox + 50, y: oy + SH.ankle[1] + M.loy - 60 };
   if (!im.complete || !im.naturalWidth) return { ankle };
   const R = im.naturalWidth / SH.w, ext = 12, cell = 12;
+  const hi = IMG[SH.heelImg];
+  if (hi && hi.complete && hi.naturalWidth) g.drawImage(hi, HX - SH.heelCx, G + dropY - seat - SH.heelH, SH.heelW, SH.heelH); // kendi topuğu: hep dik
   g.save(); g.beginPath(); g.rect(-50, -100, W + 100, G + dropY + 100 + 1.5); g.clip(); g.translate(M.ox, oy);
   // bacak: düz kaydır
   const y1 = Math.max(ext, Math.floor(M.topLeg / cell) * cell);
   g.drawImage(im, 0, ext * R, im.naturalWidth, (y1 - ext) * R, M.lox, ext + M.loy, SH.w, y1 - ext);
   g.drawImage(im, 0, ext * R, im.naturalWidth, 1, M.lox, -oy - 30, SH.w, ext + M.loy + oy + 30.5);
   // ayak: üçgen ağ
-  const cols = Math.ceil(SH.w / cell), occ = occupancy(im, R, cell);
-  for (let y = y1; y < SH.h; y += cell) {
-    const yb = Math.min(SH.h, y + cell), j = Math.floor(y / cell);
-    for (let i = 0; i < cols; i++) {
-      if (occ && !occ[j * cols + i]) continue;
-      const x = i * cell, xb = Math.min(SH.w, x + cell);
+  const cols = Math.ceil(SH.w / cell), occ = occupancy(im, R, cell), fineTo = SH.ankle[1] + 16;
+  for (let y = y1; y < SH.h;) {
+    const st = y < fineTo ? 6 : cell, yb = Math.min(SH.h, y + st); // bilek bükümünde ince ağ
+    for (let x = 0; x < SH.w; x += st) {
+      const xb = Math.min(SH.w, x + st);
+      if (occ && !occ[Math.floor(y / cell) * cols + Math.floor(x / cell)]) continue;
       const a = M.f(x, y), b = M.f(xb, y), c = M.f(xb, yb), d = M.f(x, yb);
       tri(im, R, [x, y], [xb, y], [xb, yb], a, b, c);
       tri(im, R, [x, y], [xb, yb], [x, yb], a, c, d);
     }
+    y = yb;
   }
   g.restore();
   return { ankle };

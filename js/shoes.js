@@ -10,11 +10,11 @@ const S = (o) => Object.assign({ HH: 100, TIP: 0, slice: 'shoe' }, o);
 window.SHOES = {
   geta: S({ name: 'Takunya', kind: 'flat', img: 'img/geta.png', w: 246, h: 261.8, seat: 259.7, ground: 329.1, cx: 123, wTop: 243.1, wBot: 243.1, pivot: 0, imgHeel: 69.4,
     slice: 'wood', colors: ['#7a4024', '#53280f'], leg: 'skin' }),
-  sandal: S({ name: 'Topuklu sandalet', kind: 'heel', mode: 'bend', img: 'img/sandal.png', w: 205, h: 386.5, ground: 384.8, cx: 27.2, wTop: 49.5, wBot: 49.5, pivot: 125.8, imgHeel: 72.1, ankle: [62.9, 218],
+  sandal: S({ name: 'Topuklu sandalet', kind: 'heel', mode: 'bend', img: 'img/sandal.png', w: 205, h: 386.5, ground: 384.8, cx: 27.2, wTop: 49.5, wBot: 49.5, pivot: 125.8, imgHeel: 72.1, ankle: [62.9, 218], heelImg: 'img/sandal_heel.png', heelW: 52, heelH: 16.8, heelCx: 25.2, seatH: 92.2, band: 160, crease: 90, bandUp: 200, creaseUp: 100,
     colors: ['#f2580d', '#c23707'], leg: 'skin' }),
   kundura: S({ name: 'Kundura', kind: 'heel', mode: 'lift', img: 'img/oxford.png', w: 235, h: 180.1, ground: 178.5, cx: 34.6, wTop: 63.9, wBot: 63.9, pivot: 155.1, imgHeel: 6.9, ankle: [59.6, 95.4],
     slice: 'leather', colors: ['#5e3424', '#351e19'], leg: 'trousers' }),
-  stiletto: S({ name: 'Stiletto', kind: 'heel', mode: 'bend', img: 'img/stiletto.png', w: 235, h: 352.9, ground: 351.4, cx: 18.7, wTop: 14, wBot: 14, pivot: 143.7, imgHeel: 78, ankle: [71.9, 201.2],
+  stiletto: S({ name: 'Stiletto', kind: 'heel', mode: 'bend', img: 'img/stiletto.png', w: 235, h: 352.9, ground: 351.4, cx: 18.7, wTop: 14, wBot: 14, pivot: 143.7, imgHeel: 78, ankle: [71.9, 201.2], heelImg: 'img/stiletto_heel.png', heelW: 22.6, heelH: 17.6, heelCx: 10.8, seatH: 98.1, band: 160, crease: 90,
     colors: ['#8e2045', '#5c1430'], leg: 'skin' }),
 };
 // cx: sapın ortası (resim solundan), headY: başın ortası (resim üstünden). Resim üstü = dönme noktası.
@@ -24,5 +24,5 @@ window.SHOE_BOTTOM = {"kundura":[142.3,146.3,152.3,152.3,152.3,152.3,152.3,152.3
 // görselleri önceden yükle
 window.IMG = {};
 for (const [k, d] of Object.entries(window.SHOES)) d.key = k;
-for (const d of [...Object.values(window.SHOES), window.HAMMER]) { const im = new Image(); im.src = d.img; window.IMG[d.img] = im; }
+for (const d of [...Object.values(window.SHOES), window.HAMMER]) for (const src of [d.img, d.heelImg]) if (src) { const im = new Image(); im.src = src; window.IMG[src] = im; }
 })();
