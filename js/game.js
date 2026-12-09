@@ -407,13 +407,16 @@ function bendMap(seat) {
   const sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   const wf = (x) => sm((B.x - x) / crease);
   const A2 = rotA(B.x, B.y, a * wf(Ax), Ax, Ay), lox = A2[0] - Ax, loy = A2[1] - Ay;
-  const f = (x, y) => {
+  // topuğun arkası (x < xr) dönmez, sadece xr sütununu izler: arka uç topuğun altına sarkmaz
+  const xr = SH.cx + (SH.rearPad || 0);
+  const f0 = (x, y) => {
     const wl = y >= Ay ? 0 : sm((Ay - y) / band);
     const q = rotA(B.x, B.y, a * wf(x) * (1 - wl), x, y);
     // bacak yukarı çıktıkça dönme azalır, yerine bileğin kayması gelir; açı sürekli olduğu için kırılma olmaz
     const rq = rotA(B.x, B.y, a * wf(x) * (1 - wl), Ax, Ay), k = wl;
     return [q[0] + k * (A2[0] - rq[0]), q[1] + k * (A2[1] - rq[1])];
   };
+  const f = (x, y) => { if (x >= xr) return f0(x, y); const q = f0(xr, y); return [q[0] + (x - xr), q[1]]; };
   const H = f(SH.cx, SH.ground - hs);
   return { f, lox, loy, ox: HX - H[0], topLeg: Ay - band };
 }
@@ -460,7 +463,7 @@ function drawBend(dropY) {
   if (!im.complete || !im.naturalWidth) return { ankle };
   const R = im.naturalWidth / SH.w, ext = 12, cell = 12;
   const hi = IMG[SH.heelImg];
-  if (hi && hi.complete && hi.naturalWidth) g.drawImage(hi, HX - SH.heelCx, G + dropY - seat - SH.heelH, SH.heelW, SH.heelH); // kendi topuğu: hep dik
+  if (hi && hi.complete && hi.naturalWidth) { g.drawImage(hi, HX - SH.heelCx, G + dropY - seat - SH.heelH, SH.heelW, SH.heelH); g.drawImage(hi, 0, 0, hi.naturalWidth, 2, HX - SH.heelCx, G + dropY - seat - SH.heelH - 4, SH.heelW, 4.5); } // kendi topuğu: hep dik
   g.save(); g.beginPath(); g.rect(-50, -100, W + 100, G + dropY + 100 + 1.5); g.clip(); g.translate(M.ox, oy);
   // bacak: düz kaydır
   const y1 = Math.max(ext, Math.floor(M.topLeg / cell) * cell);
