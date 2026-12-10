@@ -416,8 +416,21 @@ function bendMap(seat) {
     const rq = rotA(B.x, B.y, a * wf(x) * (1 - wl), Ax, Ay), k = wl;
     return [q[0] + k * (A2[0] - rq[0]), q[1] + k * (A2[1] - rq[1])];
   };
-  const f = (x, y) => { if (x >= xr) return f0(x, y); const q = f0(xr, y); return [q[0] + (x - xr), q[1]]; };
+  // v2: taban ön tabandan döner, bacak ve ayağın üstü topuk çanağıyla birlikte kayar (bilek topuğun üstünde kalır, ayak şişmez)
+  const Hp = [SH.cx, SH.ground - hs], Hr = rotA(B.x, B.y, a * wf(SH.cx), Hp[0], Hp[1]), dx = Hr[0] - Hp[0], dy = Hr[1] - Hp[1];
+  const bandF = SH.bandF || 70, c2 = SH.c2 || 70, yTop = Ay + (SH.yTopOff || 40);
+  const f1 = (x, y) => {
+    const yl = Hp[1] + (B.y - Hp[1]) * clamp((x - Hp[0]) / (B.x - Hp[0]), 0, 1); // topuk çanağından ön tabana taban çizgisi
+    const w = sm((yl - y) / bandF);
+    const Yb = B.y - 15, wt = 1 - (1 - sm((B.x - x) / c2)) * (1 - sm((Yb - y) / (Yb - Ay + 10)));
+    const q = rotA(B.x, B.y, a * wf(x), x, y);
+    return [x + (1 - w) * (q[0] - x) + w * wt * dx, y + (1 - w) * (q[1] - y) + w * wt * dy];
+  };
+  const V2 = true;
+  const f = V2 ? (x, y) => { if (x >= xr) return f1(x, y); const q = f1(xr, y); return [q[0] + (x - xr), q[1]]; }
+    : (x, y) => { if (x >= xr) return f0(x, y); const q = f0(xr, y); return [q[0] + (x - xr), q[1]]; };
   const H = f(SH.cx, SH.ground - hs);
+  if (V2) return { f, lox: dx, loy: dy, ox: HX - H[0], topLeg: Ay - 20 };
   return { f, lox, loy, ox: HX - H[0], topLeg: Ay - band };
 }
 let _occ = null;
